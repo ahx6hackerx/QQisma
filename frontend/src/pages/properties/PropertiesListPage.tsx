@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Building2, Plus, AlertTriangle, Users } from "lucide-react";
+import { Building2, Plus, AlertTriangle, Users, RotateCcw } from "lucide-react";
 import { propertiesApi } from "../../api/client";
 import { PageSpinner } from "../../components/ui/Spinner";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -8,15 +8,36 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { roleLabel } from "../../lib/status";
 import { formatMoney } from "../../lib/format";
 import { useLanguage } from "../../context/LanguageContext";
-import type { PropertySummary } from "../../types";
+import { ErrorText } from "../../components/ui/ErrorText";
+import type { DeletedProperty, PropertySummary } from "../../types";
 
 export default function PropertiesListPage() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
+  const ar = language === "ar";
   const [properties, setProperties] = useState<PropertySummary[] | null>(null);
+  const [deleted, setDeleted] = useState<DeletedProperty[]>([]);
+  const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [restoring, setRestoring] = useState<string | null>(null);
 
-  useEffect(() => {
+  function load() {
     propertiesApi.list().then(setProperties);
-  }, []);
+    propertiesApi.deleted().then(setDeleted).catch(() => setDeleted([]));
+  }
+
+  useEffect(load, []);
+
+  async function restore(id: string) {
+    setRestoring(id);
+    setRestoreError(null);
+    try {
+      await propertiesApi.restore(id);
+      load();
+    } catch (e) {
+      setRestoreError((e as Error).message);
+    } finally {
+      setRestoring(null);
+    }
+  }
 
   if (!properties) return <PageSpinner />;
 
@@ -87,6 +108,37 @@ export default function PropertiesListPage() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {deleted.length > 0 && (
+        <div className="mt-10">
+          <h2 className="mb-1 font-display text-base font-semibold text-ink-700">
+            {ar ? "العقارات المحذوفة مؤخراً" : "Recently deleted"}
+          </h2>
+          <p className="mb-3 text-sm text-ink-400">
+            {ar ? "يمكنك استرجاعها قبل انتهاء المهلة (30 يوماً من الحذف)." : "You can restore them before the 30-day window ends."}
+          </p>
+          <ErrorText message={restoreError} />
+          <div className="card divide-y divide-ink-100">
+            {deleted.map((d) => (
+              <div key={d.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink-800">{d.name}</p>
+                  <p className="text-xs text-ink-400">
+                    {ar
+                      ? `حذفه ${d.deletedByName ?? "أحد الملاك"} — متبقي ${d.daysLeft} يوم للاسترجاع`
+                      : `Deleted by ${d.deletedByName ?? "an owner"} — ${d.daysLeft} days left to restore`}
+                    {d.reason ? ` — ${d.reason}` : ""}
+                  </p>
+                </div>
+                <button className="btn-outline text-sm" disabled={restoring === d.id} onClick={() => restore(d.id)}>
+                  <RotateCcw className="h-4 w-4" />
+                  {ar ? "استرجاع" : "Restore"}
+                </button>
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

@@ -16,9 +16,9 @@ export const tenantPortalRouter = Router();
 async function loadTenant(token: string) {
   const tenant = await prisma.tenant.findUnique({
     where: { accessToken: token },
-    include: { property: { select: { id: true, name: true, address: true } } },
+    include: { property: { select: { id: true, name: true, address: true, deletedAt: true } } },
   });
-  if (!tenant) throw AppError.notFound("رابط غير صالح.");
+  if (!tenant || tenant.property.deletedAt) throw AppError.notFound("رابط غير صالح.");
   return tenant;
 }
 

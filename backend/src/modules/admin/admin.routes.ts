@@ -99,7 +99,7 @@ adminRouter.get("/stats", asyncHandler(async (_req, res) => {
       prisma.user.count({ where: { lastLoginAt: { gte: d7 } } }),
       prisma.user.count({ where: { lockedUntil: { gt: now } } }),
       prisma.userFeatureRestriction.groupBy({ by: ["userId"] }),
-      prisma.property.count(),
+      prisma.property.count({ where: { deletedAt: null } }),
       prisma.user.findMany({ where: notRemoved, orderBy: { createdAt: "desc" }, take: 5, include: { _count: { select: { propertyMemberships: true, featureRestrictions: true } } } }),
       getPlatformSettings(),
     ]);
@@ -156,7 +156,7 @@ adminRouter.get("/users/:id", asyncHandler(async (req, res) => {
     where: { id: req.params.id },
     include: {
       featureRestrictions: { orderBy: { createdAt: "desc" } },
-      propertyMemberships: { include: { property: { select: { id: true, name: true } } } },
+      propertyMemberships: { where: { property: { deletedAt: null } }, include: { property: { select: { id: true, name: true } } } },
       _count: { select: { propertyMemberships: true, featureRestrictions: true, transactionsCreated: true, documentsUploaded: true } },
     },
   });

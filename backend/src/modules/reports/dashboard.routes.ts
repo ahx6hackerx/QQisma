@@ -14,7 +14,7 @@ dashboardRouter.get(
     const userId = req.user!.id;
 
     const memberships = await prisma.propertyMember.findMany({
-      where: { userId },
+      where: { userId, property: { deletedAt: null } },
       include: { property: true },
     });
     const propertyIds = memberships.map((m) => m.propertyId);

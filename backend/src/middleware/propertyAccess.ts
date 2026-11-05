@@ -30,7 +30,7 @@ function propertyIdFromRequest(req: Request): string | undefined {
  * unless their role meets `minRole` in the OWNER > MANAGER > ACCOUNTANT >
  * VIEWER hierarchy. Attaches the resolved role to req.propertyRole.
  */
-export function requirePropertyRole(minRole: Role) {
+export function requirePropertyRole(minRole: Role, opts: { allowDeleted?: boolean } = {}) {
   return async (req: Request, _res: Response, next: NextFunction) => {
     try {
       if (!req.user) throw AppError.unauthorized();
@@ -39,12 +39,18 @@ export function requirePropertyRole(minRole: Role) {
 
       const membership = await prisma.propertyMember.findUnique({
         where: { propertyId_userId: { propertyId, userId: req.user.id } },
+        include: { property: { select: { deletedAt: true } } },
       });
       if (!membership) {
         throw AppError.forbidden("لست شريكًا مسجلاً في هذا العقار.");
       }
       if (RANK[membership.role] < RANK[minRole]) {
         throw AppError.forbidden("لا تملك الصلاحية الكافية لهذا الإجراء.");
+      }
+      // A deleted property behaves as if it no longer exists, except for the
+      // restore route which opts in with allowDeleted.
+      if (membership.property.deletedAt && !opts.allowDeleted) {
+        throw new AppError(410, "هذا العقار محذوف.", "PROPERTY_DELETED");
       }
       req.propertyRole = membership.role;
       next();

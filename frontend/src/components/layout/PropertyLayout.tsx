@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Outlet, useParams } from "react-router-dom";
+import { Outlet, useNavigate, useParams } from "react-router-dom";
 import { MapPin } from "lucide-react";
 import { propertiesApi } from "../../api/client";
 import { PageSpinner } from "../ui/Spinner";
@@ -21,16 +21,21 @@ export interface PropertyContext {
 export default function PropertyLayout() {
   const { propertyId } = useParams<{ propertyId: string }>();
   const { t, language } = useLanguage();
+  const navigate = useNavigate();
   const [data, setData] = useState<PropertyContext | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(() => {
     if (!propertyId) return;
-    propertiesApi.get(propertyId).then((res) => {
-      setData({ property: res.property, myRole: res.myRole, ownership: res.ownership, stats: res.stats, refresh: load });
-      setLoading(false);
-    });
-  }, [propertyId]);
+    propertiesApi
+      .get(propertyId)
+      .then((res) => {
+        setData({ property: res.property, myRole: res.myRole, ownership: res.ownership, stats: res.stats, refresh: load });
+        setLoading(false);
+      })
+      // deleted, or no longer accessible: go back to the list instead of spinning forever
+      .catch(() => navigate("/app/properties", { replace: true }));
+  }, [propertyId, navigate]);
 
   useEffect(() => {
     setLoading(true);

@@ -1,5 +1,6 @@
 /// <reference types="vite/client" />
 import axios from "axios";
+import type { DeletedProperty } from "../types";
 
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "/api",
@@ -70,6 +71,11 @@ export const propertiesApi = {
   get: (propertyId: string) => api.get(`/properties/${propertyId}`).then((r) => r.data),
   update: (propertyId: string, data: Record<string, unknown>) =>
     api.patch(`/properties/${propertyId}`, data).then((r) => r.data.property),
+  // Soft delete (owner only): hidden for everyone, restorable for 30 days.
+  remove: (propertyId: string, data: { confirmName: string; reason?: string }) =>
+    api.delete(`/properties/${propertyId}`, { data }).then((r) => r.data),
+  deleted: (): Promise<DeletedProperty[]> => api.get("/properties/deleted").then((r) => r.data.properties),
+  restore: (propertyId: string) => api.post(`/properties/${propertyId}/restore`).then((r) => r.data),
   partners: (propertyId: string) => api.get(`/properties/${propertyId}/partners`).then((r) => r.data.partners),
   invitePartner: (propertyId: string, data: { email: string; fullName?: string; role: string }) =>
     api.post(`/properties/${propertyId}/partners`, data).then((r) => r.data),

@@ -240,6 +240,12 @@ model Property {
   managerApprovalBelowAmount Float         @default(2000)
   createdAt               DateTime         @default(now())
 
+  // Soft delete: a deleted property is hidden from everyone but can be
+  // restored by an owner for RESTORE_WINDOW_DAYS. Nothing is erased.
+  deletedAt               DateTime?
+  deletedById             String?
+  deleteReason            String?
+
   organization     Organization       @relation(fields: [organizationId], references: [id])
   members          PropertyMember[]
   ownershipRecords OwnershipRecord[]

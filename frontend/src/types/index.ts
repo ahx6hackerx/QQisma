@@ -54,6 +54,15 @@ export interface Property {
   organizationId: string;
 }
 
+export interface DeletedProperty {
+  id: string;
+  name: string;
+  deletedAt: string;
+  deletedByName: string | null;
+  reason: string | null;
+  daysLeft: number;
+}
+
 export interface PropertySummary {
   id: string;
   name: string;

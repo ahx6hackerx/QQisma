@@ -24,7 +24,7 @@ propertiesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const memberships = await prisma.propertyMember.findMany({
-      where: { userId: req.user!.id },
+      where: { userId: req.user!.id, property: { deletedAt: null } },
       include: {
         property: {
           include: {
@@ -45,6 +45,47 @@ propertiesRouter.get(
         partnersCount: m.property._count.members,
         openDisputes: m.property._count.disputes,
       })),
+    });
+  })
+);
+
+// ---------------------------------------------------------------------------
+// Delete / restore (soft delete)
+// ---------------------------------------------------------------------------
+
+export const RESTORE_WINDOW_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// GET /api/properties/deleted — properties the caller owns that were deleted
+// recently enough to still be restorable. Must be registered before
+// "/:propertyId" so "deleted" isn't read as an id.
+propertiesRouter.get(
+  "/deleted",
+  asyncHandler(async (req, res) => {
+    const since = new Date(Date.now() - RESTORE_WINDOW_DAYS * DAY_MS);
+    const memberships = await prisma.propertyMember.findMany({
+      where: { userId: req.user!.id, role: Role.OWNER, property: { deletedAt: { gte: since } } },
+      include: { property: true },
+    });
+    const deleterIds = Array.from(new Set(memberships.map((m) => m.property.deletedById).filter(Boolean))) as string[];
+    const deleters = await prisma.user.findMany({ where: { id: { in: deleterIds } }, select: { id: true, fullName: true } });
+    const nameById = new Map(deleters.map((u) => [u.id, u.fullName]));
+
+    res.json({
+      properties: memberships
+        .map((m) => {
+          const deletedAt = m.property.deletedAt as Date;
+          const daysLeft = Math.max(0, Math.ceil((deletedAt.getTime() + RESTORE_WINDOW_DAYS * DAY_MS - Date.now()) / DAY_MS));
+          return {
+            id: m.property.id,
+            name: m.property.name,
+            deletedAt,
+            deletedByName: m.property.deletedById ? nameById.get(m.property.deletedById) ?? null : null,
+            reason: m.property.deleteReason,
+            daysLeft,
+          };
+        })
+        .sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime()),
     });
   })
 );
@@ -145,6 +186,76 @@ propertiesRouter.get(
       ownership,
       stats: { openDisputes, pendingDecisions, unverifiedCount, latestClosing },
     });
+  })
+);
+
+const deletePropertySchema = z.object({
+  confirmName: z.string().min(1, "اكتب اسم العقار للتأكيد."),
+  reason: z.string().trim().max(300).optional(),
+});
+
+// DELETE /api/properties/:propertyId — soft delete (OWNER only).
+// The property disappears for every partner, but all records (ledger,
+// evidence, decisions, ownership history) are kept so any owner can restore
+// it within RESTORE_WINDOW_DAYS, and nobody can quietly erase shared history.
+propertiesRouter.delete(
+  "/:propertyId",
+  requirePropertyRole(Role.OWNER),
+  validateBody(deletePropertySchema),
+  asyncHandler(async (req, res) => {
+    const { propertyId } = req.params;
+    const property = await prisma.property.findUniqueOrThrow({ where: { id: propertyId } });
+    if (req.body.confirmName.trim() !== property.name.trim()) {
+      throw AppError.badRequest("اسم العقار المكتوب لا يطابق اسم العقار.");
+    }
+
+    await prisma.property.update({
+      where: { id: propertyId },
+      data: { deletedAt: new Date(), deletedById: req.user!.id, deleteReason: req.body.reason || null },
+    });
+
+    await logActivity(
+      propertyId,
+      req.user!.id,
+      "PROPERTY_DELETED",
+      `تم حذف العقار "${property.name}"${req.body.reason ? ` — السبب: ${req.body.reason}` : ""}`
+    );
+    await notifyPropertyMembers(
+      propertyId,
+      "PROPERTY_DELETED",
+      "تم حذف عقار",
+      `حذف ${req.user!.fullName} العقار «${property.name}».${req.body.reason ? ` السبب: ${req.body.reason}.` : ""} يمكن لأي مالك استرجاعه خلال ${RESTORE_WINDOW_DAYS} يوماً من صفحة العقارات.`,
+      req.user!.id
+    );
+    res.json({ ok: true });
+  })
+);
+
+// POST /api/properties/:propertyId/restore — undo a delete (OWNER only,
+// within RESTORE_WINDOW_DAYS).
+propertiesRouter.post(
+  "/:propertyId/restore",
+  requirePropertyRole(Role.OWNER, { allowDeleted: true }),
+  asyncHandler(async (req, res) => {
+    const { propertyId } = req.params;
+    const property = await prisma.property.findUniqueOrThrow({ where: { id: propertyId } });
+    if (!property.deletedAt) throw AppError.badRequest("هذا العقار غير محذوف.");
+    if (Date.now() - property.deletedAt.getTime() > RESTORE_WINDOW_DAYS * DAY_MS) {
+      throw new AppError(410, "انتهت مهلة الاسترجاع. تواصل مع إدارة المنصة.", "RESTORE_EXPIRED");
+    }
+    await prisma.property.update({
+      where: { id: propertyId },
+      data: { deletedAt: null, deletedById: null, deleteReason: null },
+    });
+    await logActivity(propertyId, req.user!.id, "PROPERTY_RESTORED", `تم استرجاع العقار "${property.name}"`);
+    await notifyPropertyMembers(
+      propertyId,
+      "PROPERTY_RESTORED",
+      "تم استرجاع عقار",
+      `استرجع ${req.user!.fullName} العقار «${property.name}».`,
+      req.user!.id
+    );
+    res.json({ ok: true });
   })
 );
 

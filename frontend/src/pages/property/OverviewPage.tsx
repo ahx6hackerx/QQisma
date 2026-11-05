@@ -7,10 +7,11 @@ import { formatMoney, monthLabel } from "../../lib/format";
 import { useLanguage } from "../../context/LanguageContext";
 import { answerQuestion } from "../../lib/assistant";
 import type { PropertyContext } from "../../components/layout/PropertyLayout";
+import DeletePropertyCard from "../../components/DeletePropertyCard";
 import type { ActivityItem, Anomaly } from "../../types";
 
 export default function OverviewPage() {
-  const { ownership, stats } = useOutletContext<PropertyContext>();
+  const { ownership, stats, property, myRole } = useOutletContext<PropertyContext>();
   const { propertyId } = useParams<{ propertyId: string }>();
   const { t, language } = useLanguage();
   const [moneyFlow, setMoneyFlow] = useState<{ income: number; expense: number; net: number } | null>(null);
@@ -146,6 +147,8 @@ export default function OverviewPage() {
           ))}
         </div>
       </div>
+
+      {myRole === "OWNER" && propertyId && <DeletePropertyCard propertyId={propertyId} propertyName={property.name} />}
     </div>
   );
 }

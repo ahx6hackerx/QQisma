@@ -19,9 +19,9 @@ publicRouter.get(
   asyncHandler(async (req, res) => {
     const confirmation = await prisma.confirmation.findUnique({
       where: { id: req.params.id },
-      include: { transaction: { include: { property: { select: { name: true } } } } },
+      include: { transaction: { include: { property: { select: { name: true, deletedAt: true } } } } },
     });
-    if (!confirmation) throw AppError.notFound("رابط التأكيد غير صالح.");
+    if (!confirmation || confirmation.transaction.property.deletedAt) throw AppError.notFound("رابط التأكيد غير صالح.");
     res.json({
       property: confirmation.transaction.property.name,
       category: confirmation.transaction.category,
@@ -44,9 +44,9 @@ publicRouter.post(
   asyncHandler(async (req, res) => {
     const confirmation = await prisma.confirmation.findUnique({
       where: { id: req.params.id },
-      include: { transaction: true },
+      include: { transaction: { include: { property: { select: { deletedAt: true } } } } },
     });
-    if (!confirmation) throw AppError.notFound("رابط التأكيد غير صالح.");
+    if (!confirmation || confirmation.transaction.property.deletedAt) throw AppError.notFound("رابط التأكيد غير صالح.");
 
     const { confirmed, actualAmount } = req.body;
     const status = confirmed ? ConfirmationStatus.CONFIRMED : ConfirmationStatus.AMOUNT_DIFFERENT;
