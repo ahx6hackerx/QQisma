@@ -646,7 +646,7 @@ model LeadNote {
   message   String
   createdAt DateTime @default(now())
 
-  lead Lead @relation(fields: [leadId], references: [id])
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
 
   @@map("lead_notes")
 }

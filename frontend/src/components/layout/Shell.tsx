@@ -101,7 +101,7 @@ function SidebarContent({
         <div className="mb-6 px-2">
           <label className="mb-1 flex items-center gap-1.5 text-[11px] font-medium sb-muted">
             <Wallet className="h-3 w-3" />
-            {language === "ar" ? "العملة" : "Currency"}
+            {t("العملة")}
           </label>
           <select
             value={currency}
@@ -130,7 +130,7 @@ function SidebarContent({
           item={{
             to: profilePath,
             icon: <UserCircle className="h-4 w-4" />,
-            label: language === "ar" ? "الملف الشخصي" : "Profile",
+            label: t("الملف الشخصي"),
           }}
           collapsed={collapsed}
           onNavigate={onNavigate}
@@ -234,6 +234,7 @@ export default function Shell({
           onClick={() => setCollapsed((c) => !c)}
           className="sb-toggle absolute -end-3 top-8 flex h-6 w-6 items-center justify-center rounded-full"
           title={collapsed ? t("توسيع القائمة") : t("طي القائمة")}
+          aria-label={collapsed ? t("توسيع القائمة") : t("طي القائمة")}
         >
           {collapsed
             ? dir === "rtl" ? <PanelRightOpen className="h-3.5 w-3.5" /> : <PanelLeftOpen className="h-3.5 w-3.5" />
@@ -242,11 +243,17 @@ export default function Shell({
       </aside>
 
       <div className="fixed inset-x-0 top-0 z-30 flex items-center justify-between sb sb-bar px-4 py-3 md:hidden">
-        <button onClick={() => setMobileOpen(true)} className="sb-title">
+        <button onClick={() => setMobileOpen(true)} className="sb-title" aria-label={t("فتح القائمة")}>
           <Menu className="h-6 w-6" />
         </button>
         <p className="font-display text-lg font-bold sb-title">{t("قِسمة")}</p>
-        <NavLink to={notificationsPath ?? homePath} className="relative sb-title">
+        <NavLink
+          to={notificationsPath ?? homePath}
+          className="relative sb-title"
+          aria-label={
+            unreadCount > 0 ? `${t("الإشعارات")} — ${unreadCount} ${t("غير مقروءة")}` : t("الإشعارات")
+          }
+        >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
             <span className="absolute -top-1.5 -end-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-brass-400 px-1 text-[10px] font-bold text-ink-900">
@@ -260,7 +267,11 @@ export default function Shell({
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-ink-900/50" onClick={() => setMobileOpen(false)} />
           <aside className="sb absolute inset-y-0 start-0 flex w-72 flex-col px-4 py-6 shadow-xl">
-            <button onClick={() => setMobileOpen(false)} className="sb-icon-btn absolute end-3 top-3 rounded-md p-1">
+            <button
+              onClick={() => setMobileOpen(false)}
+              className="sb-icon-btn absolute end-3 top-3 rounded-md p-1"
+              aria-label={t("إغلاق القائمة")}
+            >
               <X className="h-5 w-5" />
             </button>
             <SidebarContent
@@ -280,7 +291,7 @@ export default function Shell({
           {restricted.length > 0 && (
             <div className="mb-6 rounded-lg border border-brass-300 bg-brass-50 p-4 text-sm text-brass-700">
               <p className="mb-1 flex items-center gap-2 font-semibold">
-                <ShieldAlert className="h-4 w-4" /> بعض الميزات غير متاحة لحسابك حاليًا
+                <ShieldAlert className="h-4 w-4" /> {t("بعض الميزات غير متاحة لحسابك حاليًا")}
               </p>
               <ul className="space-y-0.5">
                 {restricted.map((r) => (

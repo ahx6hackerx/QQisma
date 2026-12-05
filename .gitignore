@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+uploads/
+# Tesseract downloads its language data into the working directory on first use
+*.traineddata

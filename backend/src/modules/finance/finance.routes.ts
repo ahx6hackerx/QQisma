@@ -122,6 +122,14 @@ financeRouter.patch(
     }
 
     const { reason, ...changes } = req.body;
+    if (Object.keys(changes).length === 0) {
+      throw AppError.badRequest("لا يوجد أي تغيير لحفظه.");
+    }
+    // A ledger edit must record why it happened, otherwise "where did this
+    // amount come from?" can't be answered from the audit trail later.
+    if (!reason || reason.trim().length < 3) {
+      throw AppError.badRequest("يجب توضيح سبب التعديل (3 أحرف على الأقل).");
+    }
     const updated = await prisma.transaction.update({
       where: { id },
       data: { ...changes, status: VerificationStatus.UNDER_REVIEW },

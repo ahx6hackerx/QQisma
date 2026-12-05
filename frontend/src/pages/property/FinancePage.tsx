@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
-import { Plus, Upload, ShieldCheck, Send, AlertTriangle, FileText, FileSpreadsheet, Camera, Mic, MicOff, Check } from "lucide-react";
+import { Plus, Upload, ShieldCheck, Send, AlertTriangle, FileText, FileSpreadsheet, Camera, Mic, MicOff, Check, Search, Pencil } from "lucide-react";
 import { financeApi, evidenceApi, disputesApi } from "../../api/client";
 import { Modal } from "../../components/ui/Modal";
 import { ErrorText } from "../../components/ui/ErrorText";
@@ -8,7 +8,7 @@ import { StatusBadge } from "../../components/ui/StatusBadge";
 import { Stat } from "../../components/ui/Stat";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { verificationStatus, confirmationStatus } from "../../lib/status";
-import { formatDateShort, formatMoney, monthLabel } from "../../lib/format";
+import { formatDateHint, formatDateShort, formatMoney, monthLabel } from "../../lib/format";
 import { fileUrl } from "../../lib/fileUrl";
 import { useLanguage } from "../../context/LanguageContext";
 import type { PropertyContext } from "../../components/layout/PropertyLayout";
@@ -32,6 +32,7 @@ export default function FinancePage() {
   const [addOpen, setAddOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const [selected, setSelected] = useState<Transaction | null>(null);
+  const [search, setSearch] = useState("");
   const [prefill, setPrefill] = useState<{ amount?: number; date?: string; scannedFile?: File } | null>(null);
 
   const canRecord = ["OWNER", "MANAGER", "ACCOUNTANT"].includes(myRole);
@@ -49,10 +50,24 @@ export default function FinancePage() {
 
   useEffect(load, [propertyId, month, year, typeFilter]);
 
+  // Client-side search over the month that is already loaded — no extra round
+  // trip, and it filters exactly the rows on screen.
+  const visible = transactions?.filter((tx) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      tx.category.toLowerCase().includes(q) ||
+      (tx.description ?? "").toLowerCase().includes(q) ||
+      formatMoney(tx.amount).toLowerCase().includes(q)
+    );
+  });
+
   return (
     <div>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+        {/* Wraps on phones: the month, year, type filter and search no
+            longer push each other off the edge. */}
+        <div className="flex flex-wrap items-center gap-2">
           <select className="input w-auto" value={month} onChange={(e) => setMonth(Number(e.target.value))}>
             {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
               <option key={m} value={m}>
@@ -67,7 +82,7 @@ export default function FinancePage() {
               </option>
             ))}
           </select>
-          <div className="flex gap-1 rounded-md bg-ink-100 p-1">
+          <div className="scrollbar-none flex gap-1 rounded-md bg-ink-100 p-1">
             {[
               { key: "", label: t("الكل") },
               { key: "INCOME", label: t("إيرادات") },
@@ -83,6 +98,16 @@ export default function FinancePage() {
                 {tab.label}
               </button>
             ))}
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute end-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-300" />
+            <input
+              className="input w-full sm:w-44 sm:pe-9"
+              placeholder={t("بحث")}
+              aria-label={t("ابحث في التصنيف أو الوصف")}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
         </div>
         {canRecord && (
@@ -108,10 +133,14 @@ export default function FinancePage() {
         </div>
       )}
 
-      {transactions?.length === 0 ? (
-        <EmptyState icon={<FileText className="h-8 w-8" />} title={t("لا توجد عمليات لهذا الشهر")} />
+      {visible?.length === 0 ? (
+        <EmptyState
+          icon={<FileText className="h-8 w-8" />}
+          title={search.trim() ? t("لا توجد نتائج مطابقة") : t("لا توجد عمليات لهذا الشهر")}
+        />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-ink-100 bg-white">
+        <>
+        <div className="hidden overflow-hidden rounded-lg border border-ink-100 bg-white md:block">
           <table className="w-full text-sm">
             <thead className="bg-parchment-200 text-xs text-ink-500">
               <tr>
@@ -123,7 +152,7 @@ export default function FinancePage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-100">
-              {transactions?.map((tx) => {
+              {visible?.map((tx) => {
                 const s = verificationStatus[tx.status];
                 return (
                   <tr key={tx.id} onClick={() => setSelected(tx)} className="cursor-pointer hover:bg-parchment-50">
@@ -146,6 +175,40 @@ export default function FinancePage() {
             </tbody>
           </table>
         </div>
+
+        {/* The same rows as cards on phones — a five-column table wraps
+            badges and amounts onto two lines and is unreadable there. */}
+        <div className="space-y-2 md:hidden">
+          {visible?.map((tx) => {
+            const s = verificationStatus[tx.status];
+            return (
+              <button
+                key={tx.id}
+                onClick={() => setSelected(tx)}
+                className="card flex w-full items-start justify-between gap-3 p-4 text-start"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-ink-800">{t(tx.category)}</p>
+                  <p className="mt-0.5 text-xs text-ink-400">
+                    {formatDateShort(tx.date)} · {tx.evidence.length || "—"} {t("الإثباتات")}
+                  </p>
+                  <div className="mt-2">
+                    <StatusBadge label={t(s.label)} tone={s.tone} />
+                  </div>
+                </div>
+                <p
+                  className={`num shrink-0 text-base font-semibold ${
+                    tx.type === "INCOME" ? "text-sage-600" : "text-clay-500"
+                  }`}
+                >
+                  {tx.type === "INCOME" ? "+" : "-"}
+                  {formatMoney(tx.amount)}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+        </>
       )}
 
       {propertyId && (
@@ -180,6 +243,7 @@ export default function FinancePage() {
           transaction={selected}
           propertyId={propertyId}
           canReview={canReview}
+          canRecord={canRecord}
           onClose={() => setSelected(null)}
           onChanged={() => {
             load();
@@ -388,11 +452,23 @@ function AddTransactionModal({
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="label">{t("المبلغ (JD)")}</label>
-            <input className="input" type="number" required min={0.01} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input
+              className="input"
+              type="number"
+              inputMode="decimal"
+              required
+              min={0.01}
+              step="0.01"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
           </div>
           <div>
             <label className="label">{t("التاريخ")}</label>
             <input className="input" type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+            {/* The browser draws a native date field in the machine's own
+                order (12/04/2026) — spell the chosen day out below it. */}
+            <p className="mt-1 text-xs text-ink-400">{formatDateHint(date)}</p>
           </div>
         </div>
         <div>
@@ -534,17 +610,25 @@ function TransactionDetailModal({
   transaction,
   propertyId,
   canReview,
+  canRecord,
   onClose,
   onChanged,
 }: {
   transaction: Transaction;
   propertyId: string;
   canReview: boolean;
+  canRecord: boolean;
   onClose: () => void;
   onChanged: () => void;
 }) {
   const { t } = useLanguage();
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [editAmount, setEditAmount] = useState(String(transaction.amount));
+  const [editCategory, setEditCategory] = useState(transaction.category);
+  const [editDescription, setEditDescription] = useState(transaction.description ?? "");
+  const [editReason, setEditReason] = useState("");
   const [uploading, setUploading] = useState(false);
   const [disputeReason, setDisputeReason] = useState("");
   const [showDisputeForm, setShowDisputeForm] = useState(false);
@@ -574,6 +658,32 @@ function TransactionDetailModal({
       onClose();
     } catch (err) {
       setError((err as Error).message);
+    }
+  }
+
+  // A correction is allowed from the screen that shows the number — but it
+  // must say why, because the audit trail has to answer "why did this change?"
+  async function handleEdit(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    if (editReason.trim().length < 3) {
+      setError(t("يجب توضيح سبب التعديل (3 أحرف على الأقل)."));
+      return;
+    }
+    setSaving(true);
+    try {
+      await financeApi.update(propertyId, transaction.id, {
+        amount: Number(editAmount),
+        category: editCategory,
+        description: editDescription,
+        reason: editReason.trim(),
+      });
+      onChanged();
+      onClose();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -616,6 +726,53 @@ function TransactionDetailModal({
         </div>
 
         {transaction.description && <p className="text-sm text-ink-600">{transaction.description}</p>}
+
+        {editing && (
+          <form onSubmit={handleEdit} className="space-y-3 rounded-md border border-brass-300 bg-brass-50 p-3">
+            <p className="text-sm font-semibold text-ink-700">{t("تعديل العملية")}</p>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label">{t("المبلغ (JD)")}</label>
+                <input
+                  className="input"
+                  type="number"
+                  inputMode="decimal"
+                  required
+                  min={0.01}
+                  step="0.01"
+                  value={editAmount}
+                  onChange={(e) => setEditAmount(e.target.value)}
+                />
+              </div>
+              <div>
+                <label className="label">{t("التصنيف")}</label>
+                <input className="input" required value={editCategory} onChange={(e) => setEditCategory(e.target.value)} />
+              </div>
+            </div>
+            <div>
+              <label className="label">{t("الوصف")}</label>
+              <input className="input" value={editDescription} onChange={(e) => setEditDescription(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">{t("سبب التعديل")}</label>
+              <input
+                className="input"
+                required
+                placeholder={t("مثال: تصحيح مبلغ الإيجار")}
+                value={editReason}
+                onChange={(e) => setEditReason(e.target.value)}
+              />
+            </div>
+            <div className="flex gap-2">
+              <button className="btn-brass flex-1 text-sm" disabled={saving}>
+                {t("حفظ التعديل")}
+              </button>
+              <button type="button" onClick={() => setEditing(false)} className="btn-ghost text-sm">
+                {t("إلغاء")}
+              </button>
+            </div>
+          </form>
+        )}
 
         <div>
           <h4 className="mb-2 text-sm font-semibold text-ink-700">
@@ -689,6 +846,12 @@ function TransactionDetailModal({
         )}
 
         <div className="flex flex-wrap gap-2 border-t border-ink-100 pt-4">
+          {canRecord && !editing && (
+            <button onClick={() => setEditing(true)} className="btn-outline text-sm">
+              <Pencil className="h-4 w-4" />
+              {t("تعديل العملية")}
+            </button>
+          )}
           {canReview && transaction.status !== "VERIFIED" && transaction.evidence.length > 0 && (
             <button onClick={handleReview} className="btn-brass text-sm">
               <ShieldCheck className="h-4 w-4" />

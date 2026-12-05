@@ -41,6 +41,9 @@ export default function ClosingPage() {
   const [closing, setClosing] = useState(false);
 
   const canClose = ["OWNER", "MANAGER"].includes(myRole);
+  // The API refuses to close a month with no verified net income — say so
+  // before the click instead of after it.
+  const noVerifiedIncome = preview ? preview.netVerifiedIncome <= 0 : false;
   const year = now.getFullYear();
   const month = now.getMonth() + 1;
 
@@ -120,10 +123,22 @@ export default function ClosingPage() {
                 {t(monthLabel(month))} {year} {preview?.alreadyClosed && `(${t("مُقفل")})`}
               </h2>
               {canClose && !preview?.alreadyClosed && (
-                <button onClick={() => handleClose(false)} className="btn-brass text-sm" disabled={closing}>
-                  <Lock className="h-4 w-4" />
-                  {t("إقفال الشهر")}
-                </button>
+                <div className="flex flex-col items-end gap-1">
+                  <button
+                    onClick={() => handleClose(false)}
+                    className="btn-brass text-sm"
+                    disabled={closing || noVerifiedIncome}
+                    title={noVerifiedIncome ? t("لا يمكن إقفال شهر بلا دخل موثّق") : undefined}
+                  >
+                    <Lock className="h-4 w-4" />
+                    {t("إقفال الشهر")}
+                  </button>
+                  {noVerifiedIncome && (
+                    <p className="max-w-56 text-end text-xs text-ink-400">
+                      {t("لا يوجد دخل موثّق لهذا الشهر بعد — وثّق العمليات أولًا.")}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
             {preview && (

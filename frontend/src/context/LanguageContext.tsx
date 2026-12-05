@@ -18,8 +18,13 @@ function getInitialLang(): Lang {
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguage] = useState<Lang>(getInitialLang);
 
+  // Keep the module-level language used by the formatters in sync during
+  // render — not in an effect. An effect runs after the children have already
+  // rendered, which made the toggle appear one click behind: the direction
+  // flipped but every string stayed in the previous language.
+  setCurrentLang(language);
+
   useEffect(() => {
-    setCurrentLang(language);
     document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
     document.documentElement.lang = language;
     localStorage.setItem("qisma_lang", language);
@@ -29,9 +34,8 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     setLanguage((prev) => (prev === "ar" ? "en" : "ar"));
   }
 
-  // Re-create the t function each render so components re-render their
-  // translated text the instant `language` (and therefore currentLang)
-  // changes — it just delegates to the shared i18n module.
+  // Re-created each render so components re-render their translated text the
+  // instant `language` changes — it just delegates to the shared i18n module.
   function t(arabicText: string) {
     return translate(arabicText);
   }

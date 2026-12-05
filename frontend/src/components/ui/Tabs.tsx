@@ -6,10 +6,12 @@ export interface TabItem {
   end?: boolean;
 }
 
-export function Tabs({ items }: { items: TabItem[] }) {
+export function Tabs({ items, label = "أقسام العقار" }: { items: TabItem[]; label?: string }) {
   return (
     <div className="border-b border-ink-100">
-      <nav className="flex gap-1 overflow-x-auto px-1">
+      {/* The bar scrolls sideways on narrow screens; its scrollbar is hidden
+          so it doesn't look like a broken, doubled border. */}
+      <nav aria-label={label} className="scrollbar-none flex gap-1 overflow-x-auto px-1">
         {items.map((item) => (
           <NavLink
             key={item.to}

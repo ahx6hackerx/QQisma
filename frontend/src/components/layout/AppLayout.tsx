@@ -16,7 +16,7 @@ export default function AppLayout() {
         { to: "/app", end: true, icon: <LayoutDashboard className="h-4 w-4" />, label: t("لوحة التحكم") },
         { to: "/app/properties", icon: <Building2 className="h-4 w-4" />, label: t("العقارات") },
         { to: "/app/notifications", icon: <Bell className="h-4 w-4" />, label: t("الإشعارات") },
-        ...(user?.isAdmin ? [{ to: "/admin", icon: <ShieldCheck className="h-4 w-4" />, label: "لوحة الأدمن" }] : []),
+        ...(user?.isAdmin ? [{ to: "/admin", icon: <ShieldCheck className="h-4 w-4" />, label: t("لوحة الأدمن") }] : []),
       ]}
     />
   );

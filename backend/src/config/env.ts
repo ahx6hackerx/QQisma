@@ -18,15 +18,35 @@ if (isProduction && jwtSecret.length < 32) {
 // Comma-separated list of emails that have platform-admin rights.
 // Decided from configuration only — never from the database or the API —
 // so nobody can promote themselves to admin.
-const adminEmails = (process.env.ADMIN_EMAILS ?? process.env.ADMIN_EMAIL ?? "")
+//
+// A fresh development install should have an admin without any setup: the
+// seeded owner is used when nothing is configured. Production never gets a
+// fallback — an admin there must be an explicit, deliberate choice.
+const DEV_ADMIN_FALLBACK = "mohammad@qisma.test";
+const configuredAdminEmails = (process.env.ADMIN_EMAILS ?? process.env.ADMIN_EMAIL ?? "")
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
+const adminEmails =
+  configuredAdminEmails.length > 0
+    ? configuredAdminEmails
+    : isProduction
+      ? []
+      : [DEV_ADMIN_FALLBACK];
+
+if (isProduction && adminEmails.length === 0) {
+  console.warn("[config] ADMIN_EMAILS is empty — nobody can reach /admin on this deployment.");
+}
 
 export const env = {
   isProduction,
   adminEmails,
-  port: Number(process.env.PORT ?? 4000),
+  // Some shells and hosts define PORT as an empty string, and Number("") is 0 —
+  // which silently binds a random port and breaks every proxy in front of it.
+  port: (() => {
+    const parsed = Number(process.env.PORT);
+    return Number.isInteger(parsed) && parsed > 0 && parsed < 65536 ? parsed : 4000;
+  })(),
   databaseUrl: required("DATABASE_URL"),
   jwtSecret,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",

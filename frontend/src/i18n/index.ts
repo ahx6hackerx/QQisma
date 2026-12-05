@@ -330,6 +330,59 @@ const DICTIONARY: Record<string, string> = {
   "قبل": "Before",
   "بعد": "After",
   "السبب:": "Reason:",
+
+  // ---- Shell, layouts & navigation ------------------------------------
+  "QISMA — لوحة الأدمن": "QISMA — Admin",
+  "QISMA — منصة الوسطاء العقاريين": "QISMA — Broker Workspace",
+  "لوحة الأدمن": "Admin dashboard",
+  "الحسابات": "Accounts",
+  "التعاميم": "Announcements",
+  "الأمان والمنصة": "Security & platform",
+  "سجل العمليات": "Operations log",
+  "العودة للتطبيق": "Back to app",
+  "العملة": "Currency",
+  "الملف الشخصي": "Profile",
+  "الإعلانات العقارية": "Listings",
+  "العملاء المحتملون": "Leads",
+  "المستأجرون والصيانة": "Tenants & Maintenance",
+  "بعض الميزات غير متاحة لحسابك حاليًا": "Some features are unavailable for your account",
+  "فتح القائمة": "Open menu",
+  "إغلاق القائمة": "Close menu",
+  "إغلاق": "Close",
+  "غير مقروءة": "unread",
+
+  // ---- Finance page ----------------------------------------------------
+  "بحث": "Search",
+  "ابحث في التصنيف أو الوصف": "Search category or description",
+  "لا توجد نتائج مطابقة": "No matching results",
+  "تعديل العملية": "Edit transaction",
+  "سبب التعديل": "Reason for the change",
+  "مثال: تصحيح مبلغ الإيجار": "e.g. correct the rent amount",
+  "حفظ التعديل": "Save changes",
+  "إلغاء": "Cancel",
+  "الوصف": "Description",
+  "يجب توضيح سبب التعديل (3 أحرف على الأقل).": "Please explain the change (at least 3 characters).",
+
+  // ---- Closing guard ---------------------------------------------------
+  "لا يوجد دخل موثّق لهذا الشهر بعد — وثّق العمليات أولًا.":
+    "No verified income this month yet — verify the transactions first.",
+  "لا يمكن إقفال شهر بلا دخل موثّق": "A month with no verified income can't be closed",
+
+  // ---- First-run onboarding -------------------------------------------
+  "ابدأ في ٣ خطوات": "Start in 3 steps",
+  "أنشئ العقار وأضف قيمته التقديرية.": "Create the property and add its estimated value.",
+  "أضف الشركاء ونسب الملكية — يجب أن يساوي المجموع 100%.":
+    "Add the partners and their shares — the total must be 100%.",
+  "سجّل أول إيراد أو مصروف وأرفق إثباته.": "Record the first income or expense and attach its evidence.",
+
+  // ---- Audit log -------------------------------------------------------
+  "عرض المزيد": "Show more",
+  "تصدير CSV": "Export CSV",
+
+  // ---- Public confirmation link ---------------------------------------
+  "تمت الإجابة على هذا الطلب مسبقًا": "This request has already been answered",
+  "تم تأكيد هذه العملية مسبقًا.": "This transaction was already confirmed.",
+  "تم الإبلاغ عن مبلغ مختلف لهذه العملية.": "A different amount was reported for this transaction.",
 };
 
 export function t(arabicText: string): string {

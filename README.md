@@ -49,17 +49,28 @@ cd backend
 cp .env.example .env        # عدّل DATABASE_URL/JWT_SECRET إذا لزم
 npm install
 npm run prisma:migrate      # ينشئ الجداول
-npm run seed                # بيانات تجريبية: عمارة النور + 4 شركاء
+npm run seed                # بيانات تجريبية: عمارة النور + 4 شركاء + مدير + محاسب
 npm run dev                 # http://localhost:4000
 ```
 
 بيانات الدخول التجريبية بعد الـ seed:
 | البريد الإلكتروني | كلمة المرور | الدور |
 |---|---|---|
-| mohammad@qisma.test | password123 | مالك/مدير العقار |
+| mohammad@qisma.test | password123 | مالك (وصول كامل) |
 | ahmad@qisma.test | password123 | مالك |
 | khaled@qisma.test | password123 | مالك |
 | sara@qisma.test | password123 | مشاهدة |
+| manager@qisma.test | password123 | مدير العقار (بدون حصة ملكية) |
+| accountant@qisma.test | password123 | محاسب |
+
+في التطوير، `mohammad@qisma.test` هو حساب الأدمن افتراضيًا حتى بدون ضبط `ADMIN_EMAILS` (في الإنتاج لا يوجد افتراضي — يجب ضبطه صراحةً).
+
+### اختبارات الحُرّاس (Guards)
+بعد تشغيل الـ backend والبيانات التجريبية، شغّل من مجلد `backend`:
+```shell
+npm run test:guards
+```
+يفحص هذا الاختبار صلاحيات الأدوار وأنواع الحسابات، وإلزام سبب تعديل أي عملية مالية، ومنع الرد مرتين على رابط التأكيد، وحذف عميل وسيط لديه ملاحظات، وتأكيد حذف العقار باسمه.
 
 ### الخطوة 3 — الـ Frontend
 ```bash

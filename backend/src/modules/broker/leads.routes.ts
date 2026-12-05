@@ -100,7 +100,13 @@ leadsRouter.delete(
   asyncHandler(async (req, res) => {
     const existing = await prisma.lead.findFirst({ where: { id: req.params.id, brokerId: req.user!.id } });
     if (!existing) throw AppError.notFound("العميل المحتمل غير موجود.");
-    await prisma.lead.delete({ where: { id: req.params.id } });
+    // The notes are part of this lead's own timeline — delete them with the
+    // lead in one transaction, otherwise the FK constraint turns a plain
+    // "delete lead" into a 500 the broker can't act on.
+    await prisma.$transaction([
+      prisma.leadNote.deleteMany({ where: { leadId: req.params.id } }),
+      prisma.lead.delete({ where: { id: req.params.id } }),
+    ]);
     res.status(204).send();
   })
 );

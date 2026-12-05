@@ -4,31 +4,18 @@ import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
 
 export default function BrokerLayout() {
-  const { language } = useLanguage();
+  const { t } = useLanguage();
   const { user } = useAuth();
   return (
     <Shell
-      brandTagline={language === "ar" ? "QISMA — منصة الوسطاء العقاريين" : "QISMA — Broker Workspace"}
+      brandTagline={t("QISMA — منصة الوسطاء العقاريين")}
       homePath="/broker"
       profilePath="/broker/profile"
       navItems={[
-        {
-          to: "/broker",
-          end: true,
-          icon: <LayoutDashboard className="h-4 w-4" />,
-          label: language === "ar" ? "لوحة التحكم" : "Dashboard",
-        },
-        {
-          to: "/broker/listings",
-          icon: <Building2 className="h-4 w-4" />,
-          label: language === "ar" ? "الإعلانات العقارية" : "Listings",
-        },
-        {
-          to: "/broker/leads",
-          icon: <Users className="h-4 w-4" />,
-          label: language === "ar" ? "العملاء المحتملون" : "Leads",
-        },
-        ...(user?.isAdmin ? [{ to: "/admin", icon: <ShieldCheck className="h-4 w-4" />, label: "لوحة الأدمن" }] : []),
+        { to: "/broker", end: true, icon: <LayoutDashboard className="h-4 w-4" />, label: t("لوحة التحكم") },
+        { to: "/broker/listings", icon: <Building2 className="h-4 w-4" />, label: t("الإعلانات العقارية") },
+        { to: "/broker/leads", icon: <Users className="h-4 w-4" />, label: t("العملاء المحتملون") },
+        ...(user?.isAdmin ? [{ to: "/admin", icon: <ShieldCheck className="h-4 w-4" />, label: t("لوحة الأدمن") }] : []),
       ]}
     />
   );

@@ -14,11 +14,23 @@ api.interceptors.request.use((config) => {
 
 // Normalizes backend error shape ({ error: { message, code } }) into a
 // plain Error so components can just do `catch (e) { setError(e.message) }`.
+// A dropped connection and a 500 used to look identical — keep them apart so
+// the person knows whether to retry, wait, or check the server.
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    const message = err?.response?.data?.error?.message ?? "حدث خطأ في الاتصال بالخادم.";
-    return Promise.reject(new Error(message));
+    if (!err?.response) {
+      return Promise.reject(
+        new Error("تعذّر الاتصال بالخادم — تحقّق من الشبكة أو من أن الخادم يعمل.")
+      );
+    }
+    const data = err.response.data?.error;
+    const status: number | undefined = err.response.status;
+    const fallback =
+      status && status >= 500
+        ? `حدث خطأ غير متوقع في الخادم (${status}). أعد المحاولة بعد قليل.`
+        : `تعذّر إتمام الطلب (${status ?? "?"}).`;
+    return Promise.reject(new Error(data?.message ?? fallback));
   }
 );
 

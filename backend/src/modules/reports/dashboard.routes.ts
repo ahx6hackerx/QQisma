@@ -1,10 +1,14 @@
 import { Router } from "express";
 import { prisma } from "../../lib/prisma";
 import { asyncHandler } from "../../middleware/asyncHandler";
+import { AccountType } from "@prisma/client";
 import { requireAuth } from "../../middleware/auth";
+import { requireAccountType } from "../../middleware/accountType";
 
 export const dashboardRouter = Router();
-dashboardRouter.use(requireAuth);
+// Owners only — a broker token gets a clear 403 instead of an empty owner
+// portfolio that looks like a broken account.
+dashboardRouter.use(requireAuth, requireAccountType(AccountType.OWNER));
 
 // GET /api/dashboard — portfolio-wide overview across every property the
 // caller is a partner on. This powers the app's landing screen.

@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { PrismaClient, Role, TransactionType, VerificationStatus, DocumentCategory, ApprovalRuleType, DecisionStatus, VoteChoice, ConfirmationStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
 
@@ -8,7 +9,7 @@ async function main() {
 
   const passwordHash = await bcrypt.hash("password123", 10);
 
-  const [mohammad, ahmad, khaled, sara] = await Promise.all([
+  const [mohammad, ahmad, khaled, sara, layla, omar] = await Promise.all([
     prisma.user.upsert({
       where: { email: "mohammad@qisma.test" },
       update: {},
@@ -29,6 +30,18 @@ async function main() {
       update: {},
       create: { fullName: "سارة الشريف", email: "sara@qisma.test", passwordHash, phone: "0790000004" },
     }),
+    // A hired manager and an accountant — the demo property needs both so the
+    // role-gated screens (review, closing, read-only finance) can be tried out.
+    prisma.user.upsert({
+      where: { email: "manager@qisma.test" },
+      update: {},
+      create: { fullName: "ليلى المديرة", email: "manager@qisma.test", passwordHash, phone: "0790000005" },
+    }),
+    prisma.user.upsert({
+      where: { email: "accountant@qisma.test" },
+      update: {},
+      create: { fullName: "عمر المحاسب", email: "accountant@qisma.test", passwordHash, phone: "0790000006" },
+    }),
   ]);
 
   const organization = await prisma.organization.upsert({
@@ -43,6 +56,8 @@ async function main() {
           { userId: ahmad.id, role: Role.OWNER },
           { userId: khaled.id, role: Role.OWNER },
           { userId: sara.id, role: Role.VIEWER },
+          { userId: layla.id, role: Role.MANAGER },
+          { userId: omar.id, role: Role.ACCOUNTANT },
         ],
       },
     },
@@ -69,6 +84,8 @@ async function main() {
           { userId: ahmad.id, role: Role.OWNER },
           { userId: khaled.id, role: Role.OWNER },
           { userId: sara.id, role: Role.VIEWER },
+          { userId: layla.id, role: Role.MANAGER },
+          { userId: omar.id, role: Role.ACCOUNTANT },
         ],
       },
       ownershipRecords: {
@@ -302,6 +319,7 @@ async function main() {
   console.log("✅ Seed complete.");
   console.log("   Login with any of:");
   console.log("   mohammad@qisma.test / ahmad@qisma.test / khaled@qisma.test / sara@qisma.test");
+  console.log("   manager@qisma.test (مدير) / accountant@qisma.test (محاسب)");
   console.log("   password: password123");
 }
 

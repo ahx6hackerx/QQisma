@@ -23,6 +23,15 @@
   ::selection {
     background-color: #D8B26B55;
   }
+  /* Horizontal tab/filter bars scroll on phones — keep the native bar out of
+     the way instead of showing a bright gutter under a dark header. */
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
 }
 
 @layer components {

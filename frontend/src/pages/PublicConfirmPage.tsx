@@ -61,16 +61,28 @@ export default function PublicConfirmPage() {
 
           {!data && !error && <p className="text-sm text-ink-500">{t("رابط التأكيد غير صالح.")}</p>}
 
-          {data && !submitted && (
+          {data && !submitted && data.status !== "PENDING" && (
+            <div className="py-4 text-center">
+              <CheckCircle2 className="mx-auto mb-3 h-10 w-10 text-sage-500" />
+              <p className="font-medium text-ink-700">{t("تمت الإجابة على هذا الطلب مسبقًا")}</p>
+              <p className="mt-1 text-sm text-ink-400">
+                {data.status === "CONFIRMED"
+                  ? t("تم تأكيد هذه العملية مسبقًا.")
+                  : t("تم الإبلاغ عن مبلغ مختلف لهذه العملية.")}
+              </p>
+            </div>
+          )}
+
+          {data && !submitted && data.status === "PENDING" && (
             <>
               <p className="text-sm text-ink-500">
                 {language === "ar" ? (
                   <>
-                    يطلب منك <span className="font-semibold text-ink-700">{data.property}</span> تأكيد العملية التالية:
+                    يطلب منك <bdi className="font-semibold text-ink-700">{data.property}</bdi> تأكيد العملية التالية:
                   </>
                 ) : (
                   <>
-                    <span className="font-semibold text-ink-700">{data.property}</span> is asking you to confirm the following transaction:
+                    <bdi className="font-semibold text-ink-700">{data.property}</bdi> is asking you to confirm the following transaction:
                   </>
                 )}
               </p>

@@ -15,6 +15,10 @@ const transporter = mailConfigured
 export async function sendEmail(to: string, subject: string, html: string): Promise<boolean> {
   if (!transporter) {
     console.log(`[mail:not-configured] would send to ${to} — ${subject}`);
+    // With no SMTP there is no inbox to click from, so print the link —
+    // otherwise the reset / invite flow can't be tested locally at all.
+    const link = html.match(/href="([^"]+)"/)?.[1];
+    if (link) console.log(`[mail:not-configured] link: ${link}`);
     return false;
   }
   try {

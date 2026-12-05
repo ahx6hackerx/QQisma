@@ -82,7 +82,7 @@ export default function PropertyLayout() {
             { to: `/app/properties/${propertyId}/closing`, label: t("الإقفال والتوزيع") },
             { to: `/app/properties/${propertyId}/decisions`, label: t("القرارات") },
             { to: `/app/properties/${propertyId}/documents`, label: t("المستندات") },
-            { to: `/app/properties/${propertyId}/tenants`, label: language === "ar" ? "المستأجرون والصيانة" : "Tenants & Maintenance" },
+            { to: `/app/properties/${propertyId}/tenants`, label: t("المستأجرون والصيانة") },
             { to: `/app/properties/${propertyId}/reports`, label: t("التقارير") },
             { to: `/app/properties/${propertyId}/activity`, label: t("النشاط") },
           ]}

@@ -11,6 +11,7 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
+    "test:guards": "node scripts/guards.test.mjs",
     "seed": "tsx prisma/seed.ts"
   },
   "prisma": {

@@ -35,7 +35,7 @@ export default function DashboardPage() {
       <div className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold text-ink-800">
-            {t("أهلًا")} {user?.fullName?.split(" ")[0]}.
+            {t("أهلًا")} <bdi>{user?.fullName?.split(" ")[0]}</bdi>.
           </h1>
           <p className="mt-1 text-sm text-ink-400">{t("هذه صورة سريعة عن عقاراتك المشتركة.")}</p>
         </div>
@@ -61,6 +61,17 @@ export default function DashboardPage() {
           icon={<Vote className="h-4 w-4" />}
         />
       </div>
+
+      {data.propertiesCount === 0 && (
+        <div className="card mb-6 p-5">
+          <h2 className="font-display text-base font-semibold text-ink-800">{t("ابدأ في ٣ خطوات")}</h2>
+          <ol className="mt-3 space-y-2 text-sm text-ink-600">
+            <li>1. {t("أنشئ العقار وأضف قيمته التقديرية.")}</li>
+            <li>2. {t("أضف الشركاء ونسب الملكية — يجب أن يساوي المجموع 100%.")}</li>
+            <li>3. {t("سجّل أول إيراد أو مصروف وأرفق إثباته.")}</li>
+          </ol>
+        </div>
+      )}
 
       <h2 className="mb-3 font-display text-lg font-semibold text-ink-800">{t("عقاراتي")}</h2>
       {data.properties.length === 0 ? (

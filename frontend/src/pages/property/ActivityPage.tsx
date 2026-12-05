@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
-import { Clock, ShieldAlert } from "lucide-react";
+import { Clock, ShieldAlert, Download } from "lucide-react";
 import { reportsApi } from "../../api/client";
 import { EmptyState } from "../../components/ui/EmptyState";
 import { formatDateTime } from "../../lib/format";
@@ -15,6 +15,7 @@ export default function ActivityPage() {
   const [tab, setTab] = useState<"activity" | "audit">("activity");
   const [activity, setActivity] = useState<ActivityItem[] | null>(null);
   const [auditLog, setAuditLog] = useState<AuditLogItem[] | null>(null);
+  const [visibleLogs, setVisibleLogs] = useState(20);
 
   const canSeeAudit = ["OWNER", "MANAGER"].includes(myRole);
 
@@ -74,7 +75,16 @@ export default function ActivityPage() {
           />
         ) : (
           <div className="space-y-3">
-            {auditLog?.map((log) => (
+            <div className="flex justify-end">
+              <button
+                onClick={() => downloadAuditCsv(auditLog ?? [])}
+                className="btn-outline text-xs"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {t("تصدير CSV")}
+              </button>
+            </div>
+            {auditLog?.slice(0, visibleLogs).map((log) => (
               <div key={log.id} className="card p-4">
                 <div className="mb-1 flex items-center justify-between">
                   <p className="text-sm font-semibold text-ink-800">{log.action}</p>
@@ -104,8 +114,37 @@ export default function ActivityPage() {
                 )}
               </div>
             ))}
+            {auditLog && auditLog.length > visibleLogs && (
+              <button onClick={() => setVisibleLogs((n) => n + 20)} className="btn-outline w-full text-sm">
+                {t("عرض المزيد")}
+              </button>
+            )}
           </div>
         ))}
     </div>
   );
+}
+
+// Audit records are meant to leave the app (a lawyer or an accountant asks for
+// them) — export the same rows that are on screen as a UTF-8 CSV with a BOM so
+// Excel opens the Arabic correctly.
+function downloadAuditCsv(rows: AuditLogItem[]) {
+  const header = ["createdAt", "action", "actor", "entityType", "reason", "before", "after"];
+  const cell = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const lines = rows.map((row) =>
+    [row.createdAt, row.action, row.actor.fullName, row.entityType, row.reason, row.beforeValue, row.afterValue]
+      .map(cell)
+      .join(",")
+  );
+  const blob = new Blob(["\uFEFF" + [header.map(cell).join(","), ...lines].join("\r\n")], {
+    type: "text/csv;charset=utf-8",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "qisma-audit-log.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
 }

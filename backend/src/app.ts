@@ -44,9 +44,15 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
 
 // Tight CORS — only the configured frontend origin, never a wildcard.
 const allowedOrigins = env.corsOrigin.split(",").map((o) => o.trim()).filter(Boolean);
+// localhost and 127.0.0.1 are the same machine but different browser
+// origins — in development either spelling (or a LAN address) must work,
+// otherwise login fails with a connection error that points nowhere.
+const DEV_LOOPBACK = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
 app.use(cors({
   origin: (origin, cb) => {
-    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    if (!origin) return cb(null, true);
+    if (allowedOrigins.includes(origin)) return cb(null, true);
+    if (!env.isProduction && DEV_LOOPBACK.test(origin)) return cb(null, true);
     cb(new Error("Not allowed by CORS"));
   },
   credentials: true,

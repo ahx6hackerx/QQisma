@@ -47,6 +47,15 @@ publicRouter.post(
       include: { transaction: { include: { property: { select: { deletedAt: true } } } } },
     });
     if (!confirmation || confirmation.transaction.property.deletedAt) throw AppError.notFound("رابط التأكيد غير صالح.");
+    // One answer per confirmation: otherwise a second visit silently overwrites
+    // the first — and can hide the fact that the two sides disagreed.
+    if (confirmation.status !== ConfirmationStatus.PENDING) {
+      throw new AppError(
+        409,
+        "تم الرد على هذا الطلب مسبقًا. إن كان المبلغ لا يزال محل خلاف، اطلب رابط تأكيد جديدًا.",
+        "ALREADY_CONFIRMED"
+      );
+    }
 
     const { confirmed, actualAmount } = req.body;
     const status = confirmed ? ConfirmationStatus.CONFIRMED : ConfirmationStatus.AMOUNT_DIFFERENT;
