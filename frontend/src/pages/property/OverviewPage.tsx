@@ -101,7 +101,7 @@ export default function OverviewPage() {
             {t(monthLabel(now.getMonth() + 1))} {now.getFullYear()}
           </p>
           {moneyFlow && (
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
               <div className="rounded-md bg-sage-50 p-3">
                 <p className="flex items-center gap-1 text-xs text-sage-600">
                   <TrendingUp className="h-3.5 w-3.5" /> {t("الدخل")}
@@ -127,7 +127,7 @@ export default function OverviewPage() {
       </div>
 
       <div className="card p-5">
-        <div className="mb-4 flex items-center justify-between">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display text-base font-semibold text-ink-800">{t("آخر النشاطات")}</h2>
           <Link to={`/app/properties/${propertyId}/activity`} className="text-sm font-medium text-brass-600 hover:underline">
             {language === "ar" ? "عرض الكل ←" : "View all →"}

@@ -23,6 +23,23 @@
   ::selection {
     background-color: #D8B26B55;
   }
+  /* Wide tables scroll inside their card on phones. The OS draws a bright,
+     chunky bar by default, which looks broken in dark mode — slim it down and
+     theme it instead. */
+  .overflow-x-auto:not(.scrollbar-none) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--sb-border) transparent;
+  }
+  .overflow-x-auto:not(.scrollbar-none)::-webkit-scrollbar {
+    height: 6px;
+  }
+  .overflow-x-auto:not(.scrollbar-none)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .overflow-x-auto:not(.scrollbar-none)::-webkit-scrollbar-thumb {
+    background-color: var(--sb-border);
+    border-radius: 999px;
+  }
   /* Horizontal tab/filter bars scroll on phones — keep the native bar out of
      the way instead of showing a bright gutter under a dark header. */
   .scrollbar-none {

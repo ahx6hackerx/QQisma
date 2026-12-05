@@ -46,7 +46,7 @@ export default function EvidencePage() {
 
   return (
     <div>
-      <div className="mb-4 flex items-center justify-between">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-1 rounded-md bg-ink-100 p-1">
           <button
             onClick={() => setTab("requests")}
@@ -77,7 +77,7 @@ export default function EvidencePage() {
             {requests?.map((r) => {
               const s = evidenceRequestStatus[r.status];
               return (
-                <div key={r.id} className="card flex items-center justify-between p-4">
+                <div key={r.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <p className="text-sm text-ink-800">{r.message}</p>
                     <p className="mt-1 text-xs text-ink-400">
@@ -128,7 +128,7 @@ export default function EvidencePage() {
             description={t("ستظهر هنا العمليات التي طلبت تأكيدًا من طرف مستقل.")}
           />
         ) : (
-          <div className="overflow-hidden rounded-lg border border-ink-100 bg-white">
+          <div className="overflow-x-auto rounded-lg border border-ink-100 bg-white">
             <table className="w-full text-sm">
               <thead className="bg-parchment-200 text-xs text-ink-500">
                 <tr>

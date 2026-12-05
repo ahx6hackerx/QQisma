@@ -548,7 +548,7 @@ function BankImportModal({ open, onClose, propertyId, onDone }: { open: boolean;
                 ? `تم العثور على ${rows.length} حركة — ${rows.filter((r) => r.matched).length} متطابقة مع السجل الحالي، والباقي جديد. حدد ما تريد استيراده.`
                 : `Found ${rows.length} transactions — ${rows.filter((r) => r.matched).length} already match your ledger, the rest are new. Select what to import.`}
             </p>
-            <div className="max-h-72 overflow-y-auto rounded-lg border border-ink-100">
+            <div className="max-h-72 overflow-auto rounded-lg border border-ink-100">
               <table className="w-full text-sm">
                 <thead className="bg-parchment-200 text-xs text-ink-500">
                   <tr>

@@ -1,10 +1,13 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { authApi } from "../api/client";
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from "react";
+import { ApiError, authApi } from "../api/client";
 import type { AccountType, User } from "../types";
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
+  /** Set when the session could not be checked (server down, rate limited). */
+  authError: string | null;
+  retry: () => void;
   login: (email: string, password: string) => Promise<User>;
   register: (fullName: string, email: string, password: string, accountType: AccountType, phone?: string) => Promise<void>;
   logout: () => void;
@@ -16,19 +19,37 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Only a 401 means the session is really gone. A dropped connection, a 429
+  // or a 5xx used to delete the token too, which signed the person out and
+  // left them staring at a blank page until the server came back.
+  const loadUser = useCallback(() => {
     const token = localStorage.getItem("qisma_token");
     if (!token) {
       setLoading(false);
       return;
     }
+    setLoading(true);
+    setAuthError(null);
     authApi
       .me()
-      .then((data) => setUser(data.user))
-      .catch(() => localStorage.removeItem("qisma_token"))
+      .then((data) => {
+        setUser(data.user);
+        setAuthError(null);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof ApiError && err.status === 401) {
+          localStorage.removeItem("qisma_token");
+          setUser(null);
+        } else {
+          setAuthError(err instanceof Error ? err.message : "تعذّر الوصول إلى الخادم.");
+        }
+      })
       .finally(() => setLoading(false));
   }, []);
+
+  useEffect(loadUser, [loadUser]);
 
   async function login(email: string, password: string) {
     const data = await authApi.login({ email, password });
@@ -49,7 +70,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, setUser }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider
+      value={{ user, loading, authError, retry: loadUser, login, register, logout, setUser }}
+    >
+      {children}
+    </AuthContext.Provider>
   );
 }
 

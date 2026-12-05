@@ -26,6 +26,10 @@ export function setCurrentLang(lang: Lang) {
 }
 
 const DICTIONARY: Record<string, string> = {
+  // ---- Errors --------------------------------------------------------
+  "تعذّر الوصول إلى الخادم": "Can’t reach the server",
+  "إعادة المحاولة": "Try again",
+  "تعذّر الوصول إلى الخادم.": "Can’t reach the server.",
   // ---- Brand / shell -------------------------------------------------
   "قِسمة": "Qisma",  "QISMA — سجل العقار المشترك": "QISMA — Shared Property Ledger",
   "سجل مشترك وشفاف لعقارك": "A shared, transparent ledger for your property",

@@ -12,16 +12,30 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// Normalizes backend error shape ({ error: { message, code } }) into a
-// plain Error so components can just do `catch (e) { setError(e.message) }`.
+// Normalizes backend error shape ({ error: { message, code } }) into an
+// ApiError so components can just do `catch (e) { setError(e.message) }`.
 // A dropped connection and a 500 used to look identical — keep them apart so
 // the person knows whether to retry, wait, or check the server.
+// The HTTP status is kept on the error because callers need to tell an expired
+// session (401) apart from a temporarily unreachable server (429/5xx/offline).
+export class ApiError extends Error {
+  status?: number;
+  code?: string;
+
+  constructor(message: string, status?: number, code?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 api.interceptors.response.use(
   (res) => res,
   (err) => {
     if (!err?.response) {
       return Promise.reject(
-        new Error("تعذّر الاتصال بالخادم — تحقّق من الشبكة أو من أن الخادم يعمل.")
+        new ApiError("تعذّر الاتصال بالخادم — تحقّق من الشبكة أو من أن الخادم يعمل.")
       );
     }
     const data = err.response.data?.error;
@@ -30,7 +44,7 @@ api.interceptors.response.use(
       status && status >= 500
         ? `حدث خطأ غير متوقع في الخادم (${status}). أعد المحاولة بعد قليل.`
         : `تعذّر إتمام الطلب (${status ?? "?"}).`;
-    return Promise.reject(new Error(data?.message ?? fallback));
+    return Promise.reject(new ApiError(data?.message ?? fallback, status, data?.code));
   }
 );
 

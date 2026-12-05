@@ -34,7 +34,7 @@ export default function NotificationsPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold text-ink-800">{t("الإشعارات")}</h1>
         <button onClick={markAllRead} className="btn-outline text-sm">
           <CheckCheck className="h-4 w-4" />

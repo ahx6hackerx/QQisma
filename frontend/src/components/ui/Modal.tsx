@@ -16,12 +16,14 @@ export function Modal({
 }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-ink-900/40 p-4 pt-16 backdrop-blur-[2px]">
+    <div className="fixed inset-0 z-50 flex items-end justify-center overflow-y-auto bg-ink-900/40 backdrop-blur-[2px] sm:items-start sm:p-4 sm:pt-16">
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`w-full ${wide ? "max-w-2xl" : "max-w-md"} rounded-lg bg-white shadow-xl`}
+        className={`max-h-[92dvh] w-full overflow-hidden rounded-t-xl bg-white shadow-xl sm:max-h-none sm:rounded-lg ${
+          wide ? "max-w-2xl" : "max-w-md"
+        }`}
       >
         <div className="flex items-center justify-between border-b border-ink-100 px-5 py-4">
           <h3 className="font-display text-lg font-semibold text-ink-800">{title}</h3>
@@ -33,7 +35,8 @@ export function Modal({
             <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="max-h-[70vh] overflow-y-auto px-5 py-4">{children}</div>
+        {/* A sheet on phones (full-height, scrolls inside), a card on desktop. */}
+        <div className="max-h-[calc(92dvh-3.75rem)] overflow-y-auto px-4 py-4 sm:max-h-[70vh] sm:px-5">{children}</div>
       </div>
     </div>
   );

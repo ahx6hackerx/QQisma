@@ -221,7 +221,7 @@ function ListingFormModal({
           <label className="label">{language === "ar" ? "العنوان التفصيلي (اختياري)" : "Detailed address (optional)"}</label>
           <input className="input" value={address} onChange={(e) => setAddress(e.target.value)} />
         </div>
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-3 gap-2 sm:gap-4">
           <div>
             <label className="label">{language === "ar" ? "غرف النوم" : "Bedrooms"}</label>
             <input className="input" type="number" min={0} value={bedrooms} onChange={(e) => setBedrooms(e.target.value)} />

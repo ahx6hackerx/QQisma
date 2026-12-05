@@ -14,6 +14,11 @@ const jwtSecret = required("JWT_SECRET", isProduction ? undefined : "dev-only-in
 if (isProduction && jwtSecret.length < 32) {
   throw new Error("JWT_SECRET is too short for production (need 32+ random characters). Generate with: openssl rand -hex 32");
 }
+// The value shipped in .env.example is public knowledge; anyone could mint
+// tokens with it. Refuse to boot production on it rather than run insecurely.
+if (isProduction && jwtSecret === "dev-only-insecure-secret-change-me") {
+  throw new Error("JWT_SECRET is still the example value. Generate a real one with: openssl rand -hex 32");
+}
 
 // Comma-separated list of emails that have platform-admin rights.
 // Decided from configuration only — never from the database or the API —

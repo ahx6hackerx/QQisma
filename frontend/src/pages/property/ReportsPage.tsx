@@ -79,7 +79,7 @@ export default function ReportsPage() {
               />
             </div>
 
-            <div className="card overflow-hidden p-0">
+            <div className="card overflow-x-auto p-0">
               <table className="w-full text-sm">
                 <thead className="bg-parchment-200 text-xs text-ink-500">
                   <tr>
@@ -126,7 +126,7 @@ export default function ReportsPage() {
           )}
         </div>
         {partnerReport && (
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
             <Stat label={t("نسبة الملكية")} value={`${partnerReport.sharePercent}%`} />
             <Stat label={t("إجمالي المستلم")} value={formatMoney(partnerReport.totalReceived)} tone="sage" />
             <Stat label={t("إجمالي المتبقي")} value={formatMoney(partnerReport.totalPending)} tone="brass" />

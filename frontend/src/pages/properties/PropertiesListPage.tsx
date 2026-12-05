@@ -43,7 +43,7 @@ export default function PropertiesListPage() {
 
   return (
     <div>
-      <div className="mb-6 flex items-center justify-between">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-display text-2xl font-bold text-ink-800">{t("العقارات")}</h1>
         <Link to="/app/properties/new" className="btn-brass">
           <Plus className="h-4 w-4" />
@@ -64,8 +64,8 @@ export default function PropertiesListPage() {
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-ink-100 bg-white">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-lg border border-ink-100 bg-white">
+          <table className="w-full min-w-[34rem] text-sm">
             <thead className="bg-parchment-200 text-xs text-ink-500">
               <tr>
                 <th className="px-4 py-3 text-start font-medium">{t("العقار")}</th>

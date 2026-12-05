@@ -266,7 +266,7 @@ export default function Shell({
       {mobileOpen && (
         <div className="fixed inset-0 z-40 md:hidden">
           <div className="absolute inset-0 bg-ink-900/50" onClick={() => setMobileOpen(false)} />
-          <aside className="sb absolute inset-y-0 start-0 flex w-72 flex-col px-4 py-6 shadow-xl">
+          <aside className="sb absolute inset-y-0 start-0 flex h-[100dvh] w-[min(18rem,85vw)] flex-col overflow-y-auto px-4 py-6 shadow-xl">
             <button
               onClick={() => setMobileOpen(false)}
               className="sb-icon-btn absolute end-3 top-3 rounded-md p-1"
@@ -287,7 +287,7 @@ export default function Shell({
       )}
 
       <main className="flex-1 overflow-x-hidden pt-14 md:pt-0">
-        <div className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
+        <div className="mx-auto max-w-6xl px-4 py-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:px-6 md:py-8">
           {restricted.length > 0 && (
             <div className="mb-6 rounded-lg border border-brass-300 bg-brass-50 p-4 text-sm text-brass-700">
               <p className="mb-1 flex items-center gap-2 font-semibold">

@@ -146,8 +146,8 @@ export default function LeadsPage() {
           })}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-ink-100 bg-white">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-lg border border-ink-100 bg-white">
+          <table className="w-full min-w-[34rem] text-sm">
             <thead className="bg-parchment-200 text-xs text-ink-500">
               <tr>
                 <th className="px-4 py-3 text-start font-medium">{language === "ar" ? "العميل" : "Client"}</th>

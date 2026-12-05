@@ -83,7 +83,7 @@ export default function OwnershipPage() {
       </div>
 
       {tab === "current" && (
-        <div className="overflow-hidden rounded-lg border border-ink-100 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-ink-100 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-parchment-200 text-xs text-ink-500">
               <tr>
@@ -112,7 +112,7 @@ export default function OwnershipPage() {
         <div className="space-y-3">
           {history === null && <p className="text-sm text-ink-400">{language === "ar" ? "جارٍ التحميل..." : "Loading..."}</p>}
           {history?.map((h) => (
-            <div key={h.id} className="card flex items-center justify-between p-4">
+            <div key={h.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <History className="h-4 w-4 text-ink-300" />
                 <div>
@@ -134,7 +134,7 @@ export default function OwnershipPage() {
       )}
 
       {tab === "partners" && (
-        <div className="overflow-hidden rounded-lg border border-ink-100 bg-white">
+        <div className="overflow-x-auto rounded-lg border border-ink-100 bg-white">
           <table className="w-full text-sm">
             <thead className="bg-parchment-200 text-xs text-ink-500">
               <tr>

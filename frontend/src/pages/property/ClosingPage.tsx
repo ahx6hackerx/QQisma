@@ -118,7 +118,7 @@ export default function ClosingPage() {
       {tab === "closing" && (
         <div className="space-y-6">
           <div className="card p-5">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-display text-base font-semibold text-ink-800">
                 {t(monthLabel(month))} {year} {preview?.alreadyClosed && `(${t("مُقفل")})`}
               </h2>
@@ -157,7 +157,7 @@ export default function ClosingPage() {
           {closings?.length === 0 ? (
             <EmptyState title={t("لا توجد إقفالات سابقة")} />
           ) : (
-            <div className="overflow-hidden rounded-lg border border-ink-100 bg-white">
+            <div className="overflow-x-auto rounded-lg border border-ink-100 bg-white">
               <table className="w-full text-sm">
                 <thead className="bg-parchment-200 text-xs text-ink-500">
                   <tr>

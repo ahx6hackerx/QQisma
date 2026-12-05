@@ -2,6 +2,7 @@ import React from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { PageSpinner } from "./components/ui/Spinner";
+import { ServerError } from "./components/ui/ServerError";
 
 import LoginPage from "./pages/auth/LoginPage";
 import RegisterPage from "./pages/auth/RegisterPage";
@@ -52,8 +53,11 @@ function ProtectedRoute({
   requireAccountType?: "OWNER" | "BROKER";
   requireAdmin?: boolean;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading, authError, retry } = useAuth();
   if (loading) return <PageSpinner />;
+  // The server could not confirm the session (offline, 429, 5xx): keep the
+  // token and offer a retry instead of bouncing to the login form.
+  if (authError) return <ServerError message={authError} onRetry={retry} />;
   if (!user) return <Navigate to="/login" replace />;
   // Admin area: non-admins are sent to their own home (the server also
   // enforces this — this is just so they don't see an empty page).
@@ -144,8 +148,11 @@ export default function App() {
 }
 
 function RootRedirect() {
-  const { user, loading } = useAuth();
+  const { user, loading, authError, retry } = useAuth();
   if (loading) return <PageSpinner />;
+  // The server could not confirm the session (offline, 429, 5xx): keep the
+  // token and offer a retry instead of bouncing to the login form.
+  if (authError) return <ServerError message={authError} onRetry={retry} />;
   if (!user) return <Navigate to="/login" replace />;
   if (user.isAdmin) return <Navigate to="/admin" replace />;
   return <Navigate to={user.accountType === "BROKER" ? "/broker" : "/app"} replace />;

@@ -101,7 +101,7 @@ export default function TenantsMaintenancePage() {
         ) : (
           <div className="space-y-3">
             {tenants?.map((tn) => (
-              <div key={tn.id} className="card flex items-center justify-between p-4">
+              <div key={tn.id} className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   <p className="font-medium text-ink-800">
                     {tn.fullName} — <span className="text-ink-400">{tn.unitLabel}</span>

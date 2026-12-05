@@ -156,7 +156,7 @@ export default function CreatePropertyPage() {
             <label className="label">{t("اسم العقار")}</label>
             <input className="input" placeholder={t("مثال: عمارة النور")} required value={name} onChange={(e) => setName(e.target.value)} />
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label className="label">{t("العنوان (اختياري)")}</label>
               <input className="input" value={address} onChange={(e) => setAddress(e.target.value)} />
@@ -178,8 +178,8 @@ export default function CreatePropertyPage() {
 
           <div className="space-y-3">
             {shares.map((row, i) => (
-              <div key={i} className="flex items-end gap-2">
-                <div className="flex-1">
+              <div key={i} className="flex flex-wrap items-end gap-2">
+                <div className="min-w-0 flex-1 basis-full sm:basis-0">
                   {i === 0 && <label className="label">{t("البريد الإلكتروني")}</label>}
                   <input
                     className="input"
@@ -190,7 +190,7 @@ export default function CreatePropertyPage() {
                     onChange={(e) => updateShare(i, { email: e.target.value })}
                   />
                 </div>
-                <div className="flex-1">
+                <div className="min-w-0 flex-1 basis-full sm:basis-0">
                   {i === 0 && <label className="label">{t("الاسم (إن كان شريكًا جديدًا)")}</label>}
                   <input
                     className="input"
@@ -199,7 +199,7 @@ export default function CreatePropertyPage() {
                     onChange={(e) => updateShare(i, { fullName: e.target.value })}
                   />
                 </div>
-                <div className="w-28">
+                <div className="w-28 min-w-0">
                   {i === 0 && <label className="label">{t("النسبة %")}</label>}
                   <input
                     className="input"
