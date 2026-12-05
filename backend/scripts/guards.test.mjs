@@ -80,6 +80,17 @@ async function main() {
   check("seeded owner can sign in", owner, 200);
   check("seeded viewer can sign in", viewer, 200);
   check("seeded accountant can sign in", accountant, 200);
+
+  // ---- Zod 4 message mapping (Arabic) -----------------------------------
+  const emptyLogin = await call("POST", "/auth/login", { body: {} });
+  check("empty login is rejected", emptyLogin, 400);
+  assert("login reports missing email in Arabic", String(emptyLogin.json?.error?.message ?? "").includes("email: مطلوب"), JSON.stringify(emptyLogin.json));
+  assert("login reports missing password in Arabic", String(emptyLogin.json?.error?.message ?? "").includes("password: مطلوب"), JSON.stringify(emptyLogin.json));
+
+  const badRegister = await call("POST", "/auth/register", { body: { fullName: "x", email: "not-an-email" } });
+  check("bad register is rejected", badRegister, 400);
+  assert("register reports short name in Arabic", String(badRegister.json?.error?.message ?? "").includes("fullName:") && (String(badRegister.json?.error?.message ?? "").includes("مطلوب") || String(badRegister.json?.error?.message ?? "").includes("الاسم")), JSON.stringify(badRegister.json));
+  assert("register reports bad email in Arabic", String(badRegister.json?.error?.message ?? "").includes("email:") && String(badRegister.json?.error?.message ?? "").includes("غير صحيح"), JSON.stringify(badRegister.json));
   if (!owner.json?.token || !viewer.json?.token || !accountant.json?.token) {
     console.error("Seeded accounts are missing — run `npm run seed` first.");
     process.exit(1);
