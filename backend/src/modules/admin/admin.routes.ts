@@ -323,7 +323,7 @@ const platformSchema = z.object({
   maintenanceMode: z.boolean().optional(),
   maintenanceMessage: z.string().trim().min(3).max(300).optional(),
   registrationOpen: z.boolean().optional(),
-  disabledFeatures: z.record(z.string().max(300)).optional(),
+  disabledFeatures: z.record(z.string(), z.string().max(300)).optional(),
 });
 adminRouter.put("/platform", validateBody(platformSchema), asyncHandler(async (req, res) => {
   const patch = { ...req.body } as any;
