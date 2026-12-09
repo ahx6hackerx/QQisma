@@ -29,7 +29,7 @@ anomaliesRouter.get(
     for (const t of transactions) {
       if (t.date < monthStart) {
         const arr = byCategory.get(t.category) ?? [];
-        arr.push(t.amount);
+        arr.push(Number(t.amount));
         byCategory.set(t.category, arr);
       }
     }
@@ -42,9 +42,10 @@ anomaliesRouter.get(
       if (!history || history.length < 2) continue; // not enough history to judge
       const avg = history.reduce((s, v) => s + v, 0) / history.length;
       if (avg <= 0) continue;
-      const percentAbove = Math.round(((t.amount - avg) / avg) * 100);
+      const amount = Number(t.amount);
+      const percentAbove = Math.round(((amount - avg) / avg) * 100);
       if (percentAbove >= 40) {
-        anomalies.push({ transactionId: t.id, category: t.category, amount: t.amount, average: Math.round(avg * 100) / 100, percentAbove });
+        anomalies.push({ transactionId: t.id, category: t.category, amount, average: Math.round(avg * 100) / 100, percentAbove });
       }
     }
 

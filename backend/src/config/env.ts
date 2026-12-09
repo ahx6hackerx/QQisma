@@ -20,6 +20,23 @@ if (isProduction && jwtSecret === "dev-only-insecure-secret-change-me") {
   throw new Error("JWT_SECRET is still the example value. Generate a real one with: openssl rand -hex 32");
 }
 
+// Key for encrypting the TOTP second-factor secret at rest. 32 bytes, either
+// 64 hex characters or base64. Production refuses to boot without it, because
+// starting with no key would either break every 2FA login or tempt a fallback
+// to plaintext.
+const totpEncryptionKey = (process.env.TOTP_ENCRYPTION_KEY ?? "").trim();
+if (isProduction && !totpEncryptionKey) {
+  throw new Error("TOTP_ENCRYPTION_KEY is required in production. Generate one with: openssl rand -hex 32");
+}
+if (totpEncryptionKey) {
+  const bytes = /^[0-9a-f]{64}$/i.test(totpEncryptionKey)
+    ? 32
+    : Buffer.from(totpEncryptionKey, "base64").length;
+  if (bytes !== 32) {
+    throw new Error("TOTP_ENCRYPTION_KEY must be 32 bytes (64 hex characters or base64).");
+  }
+}
+
 // Comma-separated list of emails that have platform-admin rights.
 // Decided from configuration only — never from the database or the API —
 // so nobody can promote themselves to admin.
@@ -54,6 +71,7 @@ export const env = {
   })(),
   databaseUrl: required("DATABASE_URL"),
   jwtSecret,
+  totpEncryptionKey,
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
   corsOrigin: process.env.CORS_ORIGIN ?? "http://localhost:5173",
   uploadDir: process.env.UPLOAD_DIR ?? "uploads",

@@ -230,8 +230,9 @@ evidenceRouter.get(
     });
 
     const results = transactions.map((t) => {
-      const confirmed = t.confirmation?.confirmedAmount;
-      const matched = t.confirmation?.status === "CONFIRMED" && confirmed === t.amount;
+      const amount = Number(t.amount);
+      const confirmed = t.confirmation?.confirmedAmount != null ? Number(t.confirmation.confirmedAmount) : null;
+      const matched = t.confirmation?.status === "CONFIRMED" && confirmed === amount;
       return {
         transactionId: t.id,
         category: t.category,
@@ -240,7 +241,7 @@ evidenceRouter.get(
         confirmedAmount: confirmed ?? null,
         confirmationStatus: t.confirmation?.status ?? "PENDING",
         result: t.confirmation?.status === "PENDING" ? "PENDING" : matched ? "MATCHED" : "DISCREPANCY",
-        difference: confirmed != null ? Math.round((t.amount - confirmed) * 100) / 100 : null,
+        difference: confirmed != null ? Math.round((amount - confirmed) * 100) / 100 : null,
       };
     });
 

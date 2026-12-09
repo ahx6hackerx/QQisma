@@ -46,8 +46,8 @@ financeRouter.get(
     const summary = transactions.reduce(
       (acc, t) => {
         const bucket = t.type === "INCOME" ? acc.income : acc.expense;
-        bucket.reported += t.amount;
-        if (t.status === "VERIFIED") bucket.verified += t.amount;
+        bucket.reported += Number(t.amount);
+        if (t.status === "VERIFIED") bucket.verified += Number(t.amount);
         return acc;
       },
       { income: { reported: 0, verified: 0 }, expense: { reported: 0, verified: 0 } }
@@ -197,14 +197,14 @@ financeRouter.get(
     for (const t of transactions) {
       const key = `${t.type}:${t.category}`;
       const entry = byCategory.get(key) ?? { type: t.type, total: 0, verified: 0, count: 0 };
-      entry.total += t.amount;
-      if (t.status === "VERIFIED") entry.verified += t.amount;
+      entry.total += Number(t.amount);
+      if (t.status === "VERIFIED") entry.verified += Number(t.amount);
       entry.count += 1;
       byCategory.set(key, entry);
     }
 
-    const income = transactions.filter((t) => t.type === "INCOME").reduce((s, t) => s + t.amount, 0);
-    const expense = transactions.filter((t) => t.type === "EXPENSE").reduce((s, t) => s + t.amount, 0);
+    const income = transactions.filter((t) => t.type === "INCOME").reduce((s, t) => s + Number(t.amount), 0);
+    const expense = transactions.filter((t) => t.type === "EXPENSE").reduce((s, t) => s + Number(t.amount), 0);
 
     res.json({
       period: { year: y, month: m },

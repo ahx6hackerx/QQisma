@@ -65,11 +65,11 @@ pdfReportRouter.get(
     doc.moveDown(0.3);
     if (closing) {
       doc.fontSize(10);
-      doc.text(`Reported income: ${money(closing.reportedIncome)}`);
-      doc.text(`Verified income: ${money(closing.verifiedIncome)}`);
-      doc.text(`Reported expenses: ${money(closing.reportedExpenses)}`);
-      doc.text(`Verified expenses: ${money(closing.verifiedExpenses)}`);
-      doc.font("Helvetica-Bold").text(`Net verified income: ${money(closing.netVerifiedIncome)}`);
+      doc.text(`Reported income: ${money(Number(closing.reportedIncome))}`);
+      doc.text(`Verified income: ${money(Number(closing.verifiedIncome))}`);
+      doc.text(`Reported expenses: ${money(Number(closing.reportedExpenses))}`);
+      doc.text(`Verified expenses: ${money(Number(closing.verifiedExpenses))}`);
+      doc.font("Helvetica-Bold").text(`Net verified income: ${money(Number(closing.netVerifiedIncome))}`);
       doc.font("Helvetica");
     } else {
       doc.fontSize(10).fillColor("#A8431F").text("This month has not been closed yet — figures below are unaudited.");
@@ -82,7 +82,7 @@ pdfReportRouter.get(
     doc.fontSize(9);
     transactions.forEach((t) => {
       const sign = t.type === "INCOME" ? "+" : "-";
-      doc.text(`${t.date.toISOString().slice(0, 10)}  ${t.category.padEnd(30)}  ${sign}${money(t.amount)}  [${t.status}]`);
+      doc.text(`${t.date.toISOString().slice(0, 10)}  ${t.category.padEnd(30)}  ${sign}${money(Number(t.amount))}  [${t.status}]`);
     });
     if (transactions.length === 0) doc.text("No transactions recorded this period.");
     doc.moveDown(1);
@@ -92,7 +92,7 @@ pdfReportRouter.get(
       doc.moveDown(0.3);
       doc.fontSize(10);
       closing.distribution.items.forEach((item) => {
-        doc.text(`${item.user.fullName} (${item.sharePercent}%): ${money(item.amount)} — ${item.paid ? "Paid" : "Pending"}`);
+        doc.text(`${item.user.fullName} (${item.sharePercent}%): ${money(Number(item.amount))} — ${item.paid ? "Paid" : "Pending"}`);
       });
     }
 

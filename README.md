@@ -48,7 +48,7 @@ docker run --name qisma-db -e POSTGRES_USER=qisma -e POSTGRES_PASSWORD=qisma -e 
 cd backend
 cp .env.example .env        # عدّل DATABASE_URL/JWT_SECRET إذا لزم
 npm install
-npm run prisma:migrate      # ينشئ الجداول
+npm run db:setup           # ينشئ الجداول في قاعدة فارغة
 npm run seed                # بيانات تجريبية: عمارة النور + 4 شركاء + مدير + محاسب
 npm run dev                 # http://localhost:4000
 ```

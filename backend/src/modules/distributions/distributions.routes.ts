@@ -52,14 +52,14 @@ distributionsRouter.post(
     if (!closing) throw AppError.notFound("الإقفال غير موجود.");
     if (closing.status !== "CLOSED") throw AppError.badRequest("لا يمكن التوزيع قبل إقفال الشهر.");
     if (closing.distribution) throw AppError.conflict("تم إنشاء توزيع لهذا الشهر مسبقًا.");
-    if (closing.netVerifiedIncome <= 0) {
+    if (Number(closing.netVerifiedIncome) <= 0) {
       throw AppError.badRequest("صافي الدخل الموثق صفر أو أقل — لا يوجد ما يُوزّع.");
     }
 
     const ownership = await getCurrentOwnership(propertyId);
     if (ownership.length === 0) throw AppError.badRequest("لا يوجد هيكل ملكية معرّف لهذا العقار.");
 
-    const lines = splitDistribution(closing.netVerifiedIncome, ownership);
+    const lines = splitDistribution(Number(closing.netVerifiedIncome), ownership);
     const distribution = await prisma.distribution.create({
       data: {
         propertyId,
@@ -155,10 +155,12 @@ distributionsRouter.get(
     ]);
 
     const sharePercent = ownership?.sharePercent ?? 0;
-    const shareValue = property.estimatedValue ? Math.round(((property.estimatedValue * sharePercent) / 100) * 100) / 100 : null;
-    const received = items.filter((i) => i.paid).reduce((s, i) => s + i.amount, 0);
-    const pending = items.filter((i) => !i.paid).reduce((s, i) => s + i.amount, 0);
-    const yearTotal = thisYearItems.reduce((s, i) => s + i.amount, 0);
+    const shareValue = property.estimatedValue
+      ? Math.round(((Number(property.estimatedValue) * sharePercent) / 100) * 100) / 100
+      : null;
+    const received = items.filter((i) => i.paid).reduce((s, i) => s + Number(i.amount), 0);
+    const pending = items.filter((i) => !i.paid).reduce((s, i) => s + Number(i.amount), 0);
+    const yearTotal = thisYearItems.reduce((s, i) => s + Number(i.amount), 0);
 
     res.json({
       sharePercent,

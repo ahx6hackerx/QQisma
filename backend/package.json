@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "prisma db push --skip-generate && node dist/server.js",
+    "start": "node dist/server.js",
+    "db:setup": "prisma db push --skip-generate",
+    "db:migrate": "prisma db execute --file prisma/migrations/20261209000000_money_decimal_and_audit_seq/migration.sql --schema prisma/schema.prisma",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "test:guards": "node scripts/guards.test.mjs",
     "test:math": "node --import tsx --test scripts/math.test.ts",
+    "test:security": "node --import tsx --test scripts/security.test.ts",
+    "test:hardening": "node --import tsx --test scripts/hardening.test.ts",
     "seed": "tsx prisma/seed.ts"
   },
   "prisma": {

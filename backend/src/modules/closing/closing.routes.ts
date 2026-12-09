@@ -19,7 +19,9 @@ async function summarizePeriod(propertyId: string, year: number, month: number) 
     where: { propertyId, date: { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) } },
   });
 
-  const computed = computeSummary(transactions);
+  const computed = computeSummary(
+    transactions.map((t) => ({ type: t.type, amount: Number(t.amount), status: t.status }))
+  );
 
   const openDisputes = await prisma.dispute.count({
     where: {

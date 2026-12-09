@@ -45,8 +45,8 @@ const createDecisionSchema = z.object({
 async function resolveRule(propertyId: string, amount?: number): Promise<ApprovalRuleType> {
   const property = await prisma.property.findUniqueOrThrow({ where: { id: propertyId } });
   if (amount === undefined) return property.approvalRuleType;
-  if (amount < property.noApprovalBelowAmount) return ApprovalRuleType.NONE;
-  if (amount < property.managerApprovalBelowAmount) return ApprovalRuleType.MANAGER_APPROVAL;
+  if (amount < Number(property.noApprovalBelowAmount)) return ApprovalRuleType.NONE;
+  if (amount < Number(property.managerApprovalBelowAmount)) return ApprovalRuleType.MANAGER_APPROVAL;
   return property.approvalRuleType === ApprovalRuleType.MANAGER_APPROVAL
     ? ApprovalRuleType.MAJORITY_VOTE // an amount this large always needs the partners, never manager-alone
     : property.approvalRuleType;

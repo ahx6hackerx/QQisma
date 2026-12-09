@@ -236,7 +236,7 @@ model Property {
   organizationId          String
   name                    String
   address                 String?
-  estimatedValue          Float?
+  estimatedValue          Decimal?         @db.Decimal(18, 3)
   approvalRuleType        ApprovalRuleType @default(MAJORITY_VOTE)
   // Reporting currency for this property's ledger (ISO code). JOD remains
   // the historical default; the field exists so a Gulf property can keep its
@@ -245,9 +245,9 @@ model Property {
   // Token for the public, read-only statement link shared with banks/courts.
   publicStatementToken    String?          @unique
   // decisions below this JD amount need no vote (manager can act alone)
-  noApprovalBelowAmount   Float            @default(500)
+  noApprovalBelowAmount   Decimal          @default(500) @db.Decimal(18, 3)
   // decisions below this JD amount only need manager+one-owner approval
-  managerApprovalBelowAmount Float         @default(2000)
+  managerApprovalBelowAmount Decimal       @default(2000) @db.Decimal(18, 3)
   createdAt               DateTime         @default(now())
 
   // Soft delete: a deleted property is hidden from everyone but can be
@@ -318,7 +318,7 @@ model Transaction {
   propertyId       String
   type             TransactionType
   category         String // rent, maintenance, electricity, cleaning, management, other...
-  amount           Float
+  amount           Decimal            @db.Decimal(18, 3)
   description      String?
   date             DateTime
   status           VerificationStatus @default(REPORTED)
@@ -378,7 +378,7 @@ model EvidenceRequest {
 model Confirmation {
   id                String             @id @default(cuid())
   transactionId     String             @unique
-  confirmedAmount   Float?
+  confirmedAmount   Decimal?           @db.Decimal(18, 3)
   status            ConfirmationStatus @default(PENDING)
   respondentName    String?
   respondentContact String?
@@ -432,13 +432,13 @@ model MonthlyClosing {
   periodYear         Int
   periodMonth        Int // 1-12
   status             ClosingStatus @default(OPEN)
-  reportedIncome     Float         @default(0)
-  verifiedIncome     Float         @default(0)
-  unverifiedIncome   Float         @default(0)
-  reportedExpenses   Float         @default(0)
-  verifiedExpenses   Float         @default(0)
-  unverifiedExpenses Float         @default(0)
-  netVerifiedIncome  Float         @default(0)
+  reportedIncome     Decimal       @default(0) @db.Decimal(18, 3)
+  verifiedIncome     Decimal       @default(0) @db.Decimal(18, 3)
+  unverifiedIncome   Decimal       @default(0) @db.Decimal(18, 3)
+  reportedExpenses   Decimal       @default(0) @db.Decimal(18, 3)
+  verifiedExpenses   Decimal       @default(0) @db.Decimal(18, 3)
+  unverifiedExpenses Decimal       @default(0) @db.Decimal(18, 3)
+  netVerifiedIncome  Decimal       @default(0) @db.Decimal(18, 3)
   openDisputes       Int           @default(0)
   closedAt           DateTime?
   closedById         String?
@@ -456,7 +456,7 @@ model Distribution {
   id               String              @id @default(cuid())
   propertyId       String
   monthlyClosingId String              @unique
-  netIncome        Float
+  netIncome        Decimal             @db.Decimal(18, 3)
   status           DistributionStatus  @default(PENDING)
   createdAt        DateTime            @default(now())
 
@@ -472,7 +472,7 @@ model DistributionItem {
   distributionId String
   userId         String
   sharePercent   Float
-  amount         Float
+  amount         Decimal   @db.Decimal(18, 3)
   paid           Boolean   @default(false)
   paidAt         DateTime?
 
@@ -491,7 +491,7 @@ model Decision {
   propertyId    String
   title         String
   description   String?
-  amount        Float?
+  amount        Decimal?         @db.Decimal(18, 3)
   ruleType      ApprovalRuleType
   status        DecisionStatus   @default(VOTING)
   createdById   String
@@ -592,11 +592,15 @@ model AuditLog {
   // editing an old entry breaks verification for every later entry.
   prevHash    String?
   hash        String?
+  // Strict per-property position in the chain. Assigned under a Postgres
+  // advisory lock so two concurrent writes can never fork the chain.
+  seq         Int
   createdAt   DateTime @default(now())
 
   property Property @relation(fields: [propertyId], references: [id])
   actor    User     @relation(fields: [actorId], references: [id])
 
+  @@unique([propertyId, seq])
   @@map("audit_logs")
 }
 
@@ -613,7 +617,7 @@ model Listing {
   title        String
   propertyType String // شقة، فيلا، أرض، محل تجاري...
   listingType  ListingType
-  price        Float
+  price        Decimal       @db.Decimal(18, 3)
   city         String?
   address      String?
   bedrooms     Int?
@@ -637,8 +641,8 @@ model Lead {
   fullName       String
   phone          String?
   email          String?
-  budgetMin      Float?
-  budgetMax      Float?
+  budgetMin      Decimal?   @db.Decimal(18, 3)
+  budgetMax      Decimal?   @db.Decimal(18, 3)
   notes          String?
   status         LeadStatus @default(NEW)
   nextFollowUpAt DateTime?
@@ -680,7 +684,7 @@ model Tenant {
   fullName    String
   phone       String?
   accessToken String   @unique @default(cuid()) // the unguessable link token
-  rentAmount  Float?   // monthly rent agreed for this unit
+  rentAmount  Decimal? @db.Decimal(18, 3) // monthly rent agreed for this unit
   rentDueDay  Int?     // day of month rent is due (1..28)
   leaseStart  DateTime?
   leaseEnd    DateTime?
@@ -721,7 +725,7 @@ model MaintenanceRequest {
   urgency     MaintenanceUrgency  @default(NORMAL)
   status      MaintenanceStatus   @default(OPEN)
   vendorId    String?
-  quoteAmount Float?
+  quoteAmount Decimal?            @db.Decimal(18, 3)
   createdAt   DateTime            @default(now())
   updatedAt   DateTime            @updatedAt
 
@@ -741,7 +745,7 @@ model VendorQuote {
   requestId  String
   vendorId   String?
   vendorName String
-  amount     Float
+  amount     Decimal  @db.Decimal(18, 3)
   note       String?
   status     String   @default("PENDING") // PENDING | ACCEPTED | REJECTED
   createdAt  DateTime @default(now())
@@ -760,7 +764,7 @@ model RecurringRule {
   propertyId  String
   type        TransactionType
   category    String
-  amount      Float
+  amount      Decimal         @db.Decimal(18, 3)
   description String?
   dayOfMonth  Int             @default(1)
   active      Boolean         @default(true)

@@ -48,22 +48,29 @@ export function auditHash(prevHash: string | null, data: HashInput): string {
     .digest("hex");
 }
 
-// Records an immutable audit entry for a sensitive change (amount edits,
-// ownership changes, closing overrides, dispute resolutions...).
-// This is intentionally separate from ActivityLog: ActivityLog is a
-// human-readable feed, AuditLog is the tamper-evident before/after trail.
-export async function writeAuditLog(params: AuditParams) {
-  const previous = await prisma.auditLog.findFirst({
+// Appends one link to a property's audit chain. The advisory lock is held
+// until the transaction commits, so two concurrent writers cannot both read
+// the same chain tip and create a fork. The next writer starts after the first
+// commit and sees its row.
+//
+// Exported separately so a test can run it inside a transaction on a scratch
+// database without going through the app's shared client.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function appendAuditLog(tx: any, params: AuditParams) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`audit:${params.propertyId}`}))`;
+
+  const previous = await tx.auditLog.findFirst({
     where: { propertyId: params.propertyId },
-    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-    select: { hash: true },
+    orderBy: { seq: "desc" },
+    select: { hash: true, seq: true },
   });
   const prevHash = previous?.hash ?? null;
+  const seq = (previous?.seq ?? 0) + 1;
   const createdAt = new Date();
   const beforeValue = params.before !== undefined ? JSON.stringify(params.before) : null;
   const afterValue = params.after !== undefined ? JSON.stringify(params.after) : null;
 
-  await prisma.auditLog.create({
+  await tx.auditLog.create({
     data: {
       propertyId: params.propertyId,
       actorId: params.actorId,
@@ -74,6 +81,7 @@ export async function writeAuditLog(params: AuditParams) {
       afterValue,
       reason: params.reason,
       prevHash,
+      seq,
       hash: auditHash(prevHash, {
         propertyId: params.propertyId,
         actorId: params.actorId,
@@ -88,6 +96,14 @@ export async function writeAuditLog(params: AuditParams) {
       createdAt,
     },
   });
+}
+
+// Records an immutable audit entry for a sensitive change (amount edits,
+// ownership changes, closing overrides, dispute resolutions...).
+// This is intentionally separate from ActivityLog: ActivityLog is a
+// human-readable feed, AuditLog is the tamper-evident before/after trail.
+export async function writeAuditLog(params: AuditParams) {
+  await prisma.$transaction((tx) => appendAuditLog(tx, params));
 }
 
 // Human-readable activity feed entry (e.g. "Mohammad added 700 JD income").

@@ -105,7 +105,7 @@ disputesRouter.post(
       data: { status: "RESOLVED", resolutionNote },
     });
 
-    if (correctedAmount && correctedAmount !== dispute.transaction.amount) {
+    if (correctedAmount && correctedAmount !== Number(dispute.transaction.amount)) {
       await prisma.transaction.update({
         where: { id: dispute.transactionId },
         data: { amount: correctedAmount, status: VerificationStatus.UNDER_REVIEW },

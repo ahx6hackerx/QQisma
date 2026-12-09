@@ -104,7 +104,7 @@ bankImportRouter.post(
     const results = rows.map((row) => {
       const absAmount = Math.abs(row.amount);
       const match = existing.find(
-        (t) => Math.abs(t.amount - absAmount) < 0.01 && Math.abs(new Date(t.date).getTime() - new Date(row.date).getTime()) <= 3 * 86400000
+        (t) => Math.abs(Number(t.amount) - absAmount) < 0.01 && Math.abs(new Date(t.date).getTime() - new Date(row.date).getTime()) <= 3 * 86400000
       );
       return {
         ...row,

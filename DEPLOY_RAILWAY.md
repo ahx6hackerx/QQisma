@@ -40,6 +40,7 @@ git push -u origin main
   - `DATABASE_URL` → اضغط **Add Reference** واختر خدمة Postgres → `DATABASE_URL`
   - `JWT_SECRET` → نص عشوائي طويل (32+ حرف)
   - `JWT_EXPIRES_IN` → `7d`
+  - `TOTP_ENCRYPTION_KEY` → `openssl rand -hex 32` (إلزامي في الإنتاج — يشفّر أسرار التحقق بخطوتين)
   - `CORS_ORIGIN` → اتركه مؤقتًا `http://localhost:5173` (سنعدله في الخطوة 5)
   - `UPLOAD_DIR` → `uploads`
   - `WHATSAPP_TOKEN` و `WHATSAPP_PHONE_NUMBER_ID` → اختياريان، لتفعيل إرسال واتساب فعلي عبر Meta Cloud API (راجع القسم أدناه)
@@ -61,12 +62,19 @@ git push -u origin main
 
 حفظ التعديل يعيد نشر الخدمة تلقائيًا.
 
-### 7) طبّق الهجرات وابذر بيانات تجريبية (اختياري)
-مخطط قاعدة البيانات يُطبَّق تلقائيًا مع كل نشر (`prisma db push` جزء من أمر `start`). لبذر بيانات تجريبية على الإنتاج:
+### 7) طبّق مخطط قاعدة البيانات (قبل الاستخدام)
+لم يعد المخطط يُطبَّق تلقائيًا مع التشغيل. خذ نسخة احتياطية، ثم من مجلد `backend`:
 ```bash
 npm i -g @railway/cli
 railway login
 railway link          # اختر مشروع qisma ثم خدمة qisma-backend
+
+# قاعدة جديدة:
+railway run npm run db:setup
+# أو قاعدة موجودة (ترقية هذا الإصدار):
+railway run npm run db:migrate
+
+# اختياري: بيانات تجريبية
 railway run npm run seed
 ```
 
@@ -84,7 +92,8 @@ railway init                      # ينشئ مشروع Railway جديد
 
 cd backend
 railway up                        # ينشر مجلد backend كخدمة
-railway variables --set "JWT_SECRET=$(openssl rand -hex 32)" --set "JWT_EXPIRES_IN=7d" --set "UPLOAD_DIR=uploads"
+railway variables --set "JWT_SECRET=$(openssl rand -hex 32)" --set "TOTP_ENCRYPTION_KEY=$(openssl rand -hex 32)" --set "JWT_EXPIRES_IN=7d" --set "UPLOAD_DIR=uploads"
+railway run npm run db:setup   # قاعدة جديدة؛ استخدم db:migrate لقاعدة موجودة
 # أضف قاعدة PostgreSQL من لوحة railway.app لنفس المشروع، ثم اربط DATABASE_URL من الواجهة كما في الخطوة 3 أعلاه.
 railway domain                    # يولّد رابطًا عامًا للـ backend
 
@@ -103,4 +112,5 @@ railway domain
 - **الملفات المرفوعة (uploads)**: نظام الملفات على Railway غير دائم افتراضيًا بين عمليات إعادة النشر. لحفظ الإثباتات/المستندات المرفوعة، أضف **Volume** لخدمة qisma-backend من **Settings → Volumes** واربطه بالمسار `/app/uploads`. بديل أفضل للإنتاج الحقيقي: استبدال `backend/src/utils/upload.ts` بتخزين على S3 أو ما يعادله.
 - **PORT**: Railway يضبط متغير `PORT` تلقائيًا لكل خدمة — لا تضبطه يدويًا، الكود يقرأه تلقائيًا (`process.env.PORT`).
 - **تحديثات لاحقة**: أي `git push` على الفرع الرئيسي (مع طريقة GitHub) يعيد نشر الخدمتين تلقائيًا.
-- **تعديلات المخطط المستقبلية**: عند تعديل `schema.prisma`، يُطبَّق التغيير على الإنتاج تلقائيًا عبر `prisma db push` في أمر التشغيل. تنبيه: `db push` قد يحذف بيانات عند حذف عمود أو تغيير نوعه — راجع الفرق قبل النشر.
+- **تعديلات المخطط**: لا تُطبَّق تلقائيًا مع التشغيل. طبّقها صراحةً: `npm run db:setup` لقاعدة جديدة، أو `npm run db:migrate` لقاعدة موجودة (الملف في `prisma/migrations`). خذ نسخة احتياطية وراجع الفرق قبل النشر.
+- **مفتاح التحقق بخطوتين**: احتفظ بنسخة آمنة من `TOTP_ENCRYPTION_KEY`. تغييره أو فقدانه يمنع كل مستخدمي التحقق بخطوتين من الدخول.

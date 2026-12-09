@@ -17,7 +17,7 @@ The cluster lives in `/tmp/qisma-pg/data` and is persistent. If a stale
 cd backend
 cp .env.example .env   # then set DATABASE_URL etc. (see below)
 npm install
-npm run prisma:migrate # (or `prisma db push`)
+npm run db:setup       # fresh database (prisma db push)
 npm run seed           # demo data; logins password123
 npm run dev            # http://localhost:4000  (PORT must be unset/empty)
 ```

@@ -46,8 +46,8 @@ growthRouter.get(
     const pending = await prisma.distributionItem.findMany({
       where: { userId: requestedUserId, paid: false, distribution: { propertyId } },
     });
-    const pendingDistributions = sumMoney(pending.map((p) => p.amount));
-    const shareValue = roundMoney(((property.estimatedValue ?? 0) * share) / 100);
+    const pendingDistributions = sumMoney(pending.map((p) => Number(p.amount)));
+    const shareValue = roundMoney(((Number(property.estimatedValue ?? 0) * share) / 100));
 
     res.json({
       propertyId,
@@ -87,8 +87,8 @@ growthRouter.post(
     const pending = await prisma.distributionItem.findMany({
       where: { userId: target.userId, paid: false, distribution: { propertyId } },
     });
-    const shareValue = roundMoney(((property.estimatedValue ?? 0) * target.sharePercent) / 100);
-    const suggested = roundMoney(shareValue + sumMoney(pending.map((p) => p.amount)));
+    const shareValue = roundMoney(((Number(property.estimatedValue ?? 0) * target.sharePercent) / 100));
+    const suggested = roundMoney(shareValue + sumMoney(pending.map((p) => Number(p.amount))));
     const price = roundMoney(req.body.price ?? suggested);
     if (price <= 0) throw AppError.badRequest("قيمة الاستحواذ يجب أن تكون أكبر من صفر.");
 
@@ -139,7 +139,7 @@ growthRouter.get(
 
     const now = new Date();
     const rows = tenants.map((tenant) => {
-      const rent = roundMoney(tenant.rentAmount ?? 0);
+      const rent = roundMoney(Number(tenant.rentAmount ?? 0));
       const start = tenant.leaseStart ?? new Date(now.getFullYear(), now.getMonth() - 5, 1);
       const end = tenant.leaseEnd && tenant.leaseEnd < now ? tenant.leaseEnd : now;
       const months: { period: string; due: number; paid: number; shortfall: number; dueDate: string; ageDays: number }[] = [];
@@ -151,7 +151,7 @@ growthRouter.get(
         const paid = sumMoney(
           transactions
             .filter((t) => t.tenantId === tenant.id && t.date >= monthStart && t.date < monthEnd)
-            .map((t) => t.amount)
+            .map((t) => Number(t.amount))
         );
         const dueDate = new Date(cursor.getFullYear(), cursor.getMonth(), Math.min(tenant.rentDueDay ?? 1, 28));
         if (paid + 0.0005 < rent && dueDate <= now) {
@@ -415,7 +415,7 @@ growthRouter.get(
   asyncHandler(async (req, res) => {
     const logs = await prisma.auditLog.findMany({
       where: { propertyId: req.params.propertyId },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+      orderBy: { seq: "asc" },
     });
     let prev: string | null = null;
     for (let i = 0; i < logs.length; i += 1) {

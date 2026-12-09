@@ -35,7 +35,9 @@ dashboardRouter.get(
     let portfolioValue = 0;
     const properties = memberships.map((m) => {
       const sharePercent = shareByProperty.get(m.propertyId) ?? 0;
-      const shareValue = m.property.estimatedValue ? (m.property.estimatedValue * sharePercent) / 100 : 0;
+      const shareValue = m.property.estimatedValue
+        ? (Number(m.property.estimatedValue) * sharePercent) / 100
+        : 0;
       portfolioValue += shareValue;
       return {
         id: m.property.id,

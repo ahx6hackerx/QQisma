@@ -15,6 +15,7 @@ import { authLimiter } from "../../middleware/rateLimit";
 import { upload, publicUploadUrl } from "../../utils/upload";
 import { issuePasswordReset, hashToken } from "../../utils/passwordReset";
 import { generateSecret, verifyCode, otpauthUrl } from "../../utils/totp";
+import { decryptSecret, encryptSecret, isEncrypted } from "../../utils/secretBox";
 
 export const authRouter = Router();
 
@@ -152,13 +153,26 @@ authRouter.post("/2fa/verify", authLimiter, validateBody(twoFactorVerifySchema),
   if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
     throw AppError.badRequest("التحقق بخطوتين غير مفعّل لهذا الحساب.", "2FA_NOT_ENABLED");
   }
-  if (!verifyCode(user.twoFactorSecret, req.body.code)) {
+  let secret: string;
+  try {
+    secret = decryptSecret(user.twoFactorSecret);
+  } catch {
+    throw new AppError(500, "تعذر قراءة إعداد التحقق بخطوتين. تواصل مع إدارة المنصة.", "2FA_SECRET_UNREADABLE");
+  }
+  if (!verifyCode(secret, req.body.code)) {
     throw AppError.badRequest("رمز التحقق غير صحيح.", "INVALID_2FA_CODE");
   }
 
   await prisma.user.update({
     where: { id: user.id },
-    data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(), lastLoginIp: req.ip },
+    data: {
+      failedLogins: 0,
+      lockedUntil: null,
+      lastLoginAt: new Date(),
+      lastLoginIp: req.ip,
+      // A row created before at-rest encryption is upgraded on first use.
+      ...(isEncrypted(user.twoFactorSecret) ? {} : { twoFactorSecret: encryptSecret(secret) }),
+    },
   });
   res.json({ token: signToken(user.id, user.tokenVersion), user: await userPayload(user) });
 }));
@@ -172,8 +186,21 @@ authRouter.get("/2fa/status", requireAuth, asyncHandler(async (req, res) => {
 // POST /api/auth/2fa/setup — issues a secret and an otpauth:// URL to scan.
 // The factor is not active until the first valid code is confirmed.
 authRouter.post("/2fa/setup", requireAuth, asyncHandler(async (req, res) => {
+  const current = await prisma.user.findUniqueOrThrow({
+    where: { id: req.user!.id },
+    select: { twoFactorEnabled: true },
+  });
+  // Replacing the secret of an active factor would lock the user out of their
+  // current authenticator before they confirm the new one. Disable first.
+  if (current.twoFactorEnabled) {
+    throw new AppError(409, "التحقق بخطوتين مفعّل بالفعل. أوقفه قبل إعداد جهاز جديد.", "2FA_ALREADY_ENABLED");
+  }
   const secret = generateSecret();
-  await prisma.user.update({ where: { id: req.user!.id }, data: { twoFactorSecret: secret } });
+  await prisma.user.update({
+    where: { id: req.user!.id },
+    data: { twoFactorSecret: encryptSecret(secret) },
+  });
+  // The plaintext secret leaves the server once, inside the setup response.
   res.json({ secret, otpauthUrl: otpauthUrl(req.user!.email, secret) });
 }));
 
@@ -183,10 +210,22 @@ const twoFactorCodeSchema = z.object({ code: z.string().min(6, "رمز التح�
 authRouter.post("/2fa/enable", authLimiter, requireAuth, validateBody(twoFactorCodeSchema), asyncHandler(async (req, res) => {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
   if (!user.twoFactorSecret) throw AppError.badRequest("ابدأ إعداد التحقق بخطوتين أولاً.", "2FA_NOT_SETUP");
-  if (!verifyCode(user.twoFactorSecret, req.body.code)) {
+  let secret: string;
+  try {
+    secret = decryptSecret(user.twoFactorSecret);
+  } catch {
+    throw new AppError(500, "تعذر قراءة إعداد التحقق بخطوتين. أعد الإعداد.", "2FA_SECRET_UNREADABLE");
+  }
+  if (!verifyCode(secret, req.body.code)) {
     throw AppError.badRequest("رمز التحقق غير صحيح.", "INVALID_2FA_CODE");
   }
-  await prisma.user.update({ where: { id: user.id }, data: { twoFactorEnabled: true } });
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      twoFactorEnabled: true,
+      ...(isEncrypted(user.twoFactorSecret) ? {} : { twoFactorSecret: encryptSecret(secret) }),
+    },
+  });
   res.json({ enabled: true });
 }));
 

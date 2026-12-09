@@ -40,8 +40,8 @@ reportsRouter.get(
     const byCategory = new Map<string, { type: string; total: number; verified: number }>();
     for (const t of transactions) {
       const entry = byCategory.get(t.category) ?? { type: t.type, total: 0, verified: 0 };
-      entry.total += t.amount;
-      if (t.status === "VERIFIED") entry.verified += t.amount;
+      entry.total += Number(t.amount);
+      if (t.status === "VERIFIED") entry.verified += Number(t.amount);
       byCategory.set(t.category, entry);
     }
 
@@ -79,8 +79,8 @@ reportsRouter.get(
     res.json({
       userId,
       sharePercent: ownership?.sharePercent ?? 0,
-      totalReceived: items.filter((i) => i.paid).reduce((s, i) => s + i.amount, 0),
-      totalPending: items.filter((i) => !i.paid).reduce((s, i) => s + i.amount, 0),
+      totalReceived: items.filter((i) => i.paid).reduce((s, i) => s + Number(i.amount), 0),
+      totalPending: items.filter((i) => !i.paid).reduce((s, i) => s + Number(i.amount), 0),
       distributions: items.map((i) => ({
         period: `${i.distribution.monthlyClosing.periodMonth}/${i.distribution.monthlyClosing.periodYear}`,
         amount: i.amount,
@@ -119,7 +119,7 @@ reportsRouter.get(
     const logs = await prisma.auditLog.findMany({
       where: { propertyId: req.params.propertyId },
       include: { actor: { select: { id: true, fullName: true } } },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { seq: "desc" }],
       take: 300,
     });
     res.json({ logs });
