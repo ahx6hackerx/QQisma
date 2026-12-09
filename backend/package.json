@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "db:setup": "prisma db push --skip-generate",
     "db:migrate": "prisma db execute --file prisma/migrations/20261209000000_money_decimal_and_audit_seq/migration.sql --schema prisma/schema.prisma",
+    "2fa:backfill": "tsx scripts/backfill-2fa-encryption.ts",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
@@ -17,6 +18,7 @@
     "test:math": "node --import tsx --test scripts/math.test.ts",
     "test:security": "node --import tsx --test scripts/security.test.ts",
     "test:hardening": "node --import tsx --test scripts/hardening.test.ts",
+    "test:backfill": "node --import tsx --test scripts/backfill.test.ts",
     "seed": "tsx prisma/seed.ts"
   },
   "prisma": {

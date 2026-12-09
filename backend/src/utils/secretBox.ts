@@ -11,7 +11,7 @@ const PREFIX = "v1";
 const ALGORITHM = "aes-256-gcm";
 const IV_BYTES = 12;
 
-function getKey(): Buffer {
+export function getKey(): Buffer {
   const raw = (process.env.TOTP_ENCRYPTION_KEY ?? "").trim();
   if (!raw) {
     throw new Error(

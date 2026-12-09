@@ -48,10 +48,16 @@ docker run --name qisma-db -e POSTGRES_USER=qisma -e POSTGRES_PASSWORD=qisma -e 
 cd backend
 cp .env.example .env        # عدّل DATABASE_URL/JWT_SECRET إذا لزم
 npm install
+# إلزامي: مفتاح تشفير أسرار التحقق بخطوتين (32 بايت بصيغة hex)
+openssl rand -hex 32        # ضع الناتج في TOTP_ENCRYPTION_KEY داخل .env
 npm run db:setup           # ينشئ الجداول في قاعدة فارغة
 npm run seed                # بيانات تجريبية: عمارة النور + 4 شركاء + مدير + محاسب
 npm run dev                 # http://localhost:4000
 ```
+
+لقاعدة بيانات موجودة من إصدار أقدم: خذ نسخة احتياطية ثم `npm run db:migrate`
+لتطبيق تغييرات المخطط، وبعدها `npm run 2fa:backfill` لتشفير أسرار التحقق
+بخطوتين القديمة مرة واحدة. التفاصيل في [`LOCAL_DEV.md`](./LOCAL_DEV.md).
 
 بيانات الدخول التجريبية بعد الـ seed:
 | البريد الإلكتروني | كلمة المرور | الدور |
