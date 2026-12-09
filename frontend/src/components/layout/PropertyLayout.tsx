@@ -6,6 +6,7 @@ import { PageSpinner } from "../ui/Spinner";
 import { StatusBadge } from "../ui/StatusBadge";
 import { roleLabel } from "../../lib/status";
 import { formatMoney } from "../../lib/format";
+import { setPropertyCurrency } from "../../i18n/currency";
 import { Tabs } from "../ui/Tabs";
 import { useLanguage } from "../../context/LanguageContext";
 import type { OwnershipRecord, Property, Role } from "../../types";
@@ -42,9 +43,15 @@ export default function PropertyLayout() {
     load();
   }, [load]);
 
+  // Leaving the property returns formatting to the user's global choice.
+  useEffect(() => () => setPropertyCurrency(null), []);
+
   if (loading || !data) return <PageSpinner />;
 
   const { property, myRole } = data;
+  // Set synchronously so the first paint of every child page already uses
+  // this property's currency instead of the previous one.
+  setPropertyCurrency(property.currency ?? null);
 
   return (
     <div>
@@ -84,6 +91,7 @@ export default function PropertyLayout() {
             { to: `/app/properties/${propertyId}/documents`, label: t("المستندات") },
             { to: `/app/properties/${propertyId}/tenants`, label: t("المستأجرون والصيانة") },
             { to: `/app/properties/${propertyId}/reports`, label: t("التقارير") },
+            { to: `/app/properties/${propertyId}/tools`, label: t("أدوات") },
             { to: `/app/properties/${propertyId}/activity`, label: t("النشاط") },
           ]}
         />

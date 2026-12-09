@@ -29,8 +29,17 @@ export const CURRENCIES: Record<CurrencyCode, CurrencyInfo> = {
 
 export let currentCurrency: CurrencyCode = "JOD";
 
+// While a property page is open, its own reporting currency takes precedence
+// over the user's global display choice. Amounts are stored in JOD, so the
+// property currency is applied as a conversion, not just a different label.
+export let activePropertyCurrency: CurrencyCode | null = null;
+
 export function setCurrentCurrency(code: CurrencyCode) {
   currentCurrency = code;
+}
+
+export function setPropertyCurrency(code: string | null | undefined) {
+  activePropertyCurrency = code && code in CURRENCIES ? (code as CurrencyCode) : null;
 }
 
 export function convertFromJod(amountInJod: number): number {

@@ -55,7 +55,16 @@ export const authApi = {
   register: (data: { fullName: string; email: string; password: string; phone?: string; accountType: "OWNER" | "BROKER" }) =>
     api.post("/auth/register", data).then((r) => r.data),
   login: (data: { email: string; password: string }) => api.post("/auth/login", data).then((r) => r.data),
+  verifyTwoFactor: (tempToken: string, code: string) =>
+    api.post("/auth/2fa/verify", { tempToken, code }).then((r) => r.data),
+  twoFactor: {
+    status: () => api.get("/auth/2fa/status").then((r) => r.data as { enabled: boolean }),
+    setup: () => api.post("/auth/2fa/setup").then((r) => r.data as { secret: string; otpauthUrl: string }),
+    enable: (code: string) => api.post("/auth/2fa/enable", { code }).then((r) => r.data as { enabled: boolean }),
+    disable: (password: string) => api.post("/auth/2fa/disable", { password }).then((r) => r.data as { enabled: boolean }),
+  },
   me: () => api.get("/auth/me").then((r) => r.data),
+  deleteMe: (password: string) => api.delete("/auth/me", { data: { password } }).then((r) => r.data),
   forgotPassword: (email: string) => api.post("/auth/forgot-password", { email }).then((r) => r.data),
   resetPassword: (token: string, password: string) => api.post("/auth/reset-password", { token, password }).then((r) => r.data),
   updateMe: (data: { fullName?: string; phone?: string; avatar?: File }) => {
@@ -92,6 +101,7 @@ export const propertiesApi = {
     name: string;
     address?: string;
     estimatedValue?: number;
+    currency?: string;
     ownershipShares: { email: string; fullName?: string; sharePercent: number }[];
   }) => api.post("/properties", data).then((r) => r.data.property),
   get: (propertyId: string) => api.get(`/properties/${propertyId}`).then((r) => r.data),
@@ -302,8 +312,15 @@ export const whatsappApi = {
 // ---------------------------------------------------------------------------
 export const tenantsApi = {
   list: (propertyId: string) => api.get(`/properties/${propertyId}/tenants`).then((r) => r.data.tenants),
-  create: (propertyId: string, data: { unitLabel: string; fullName: string; phone?: string }) =>
-    api.post(`/properties/${propertyId}/tenants`, data).then((r) => r.data.tenant),
+  create: (propertyId: string, data: {
+    unitLabel: string;
+    fullName: string;
+    phone?: string;
+    rentAmount?: number;
+    rentDueDay?: number;
+    leaseStart?: string;
+    leaseEnd?: string;
+  }) => api.post(`/properties/${propertyId}/tenants`, data).then((r) => r.data.tenant),
   update: (propertyId: string, id: string, data: Record<string, unknown>) =>
     api.patch(`/properties/${propertyId}/tenants/${id}`, data).then((r) => r.data.tenant),
   remove: (propertyId: string, id: string) => api.delete(`/properties/${propertyId}/tenants/${id}`),
@@ -336,6 +353,52 @@ export const tenantPortalApi = {
     api.post(`/public/tenant/${token}/transactions/${transactionId}/respond`, data).then((r) => r.data),
   reportMaintenance: (token: string, data: { title: string; description?: string; urgency?: string }) =>
     api.post(`/public/tenant/${token}/maintenance`, data).then((r) => r.data),
+};
+
+// ---------------------------------------------------------------------------
+// Growth tools: buyout, rent dues, recurring entries, templates, export,
+// public statement link, audit verification.
+// ---------------------------------------------------------------------------
+export const growthApi = {
+  buyoutQuote: (propertyId: string, params?: { userId?: string; sharePercent?: number }) =>
+    api.get(`/properties/${propertyId}/buyout/quote`, { params }).then((r) => r.data),
+  proposeBuyout: (propertyId: string, data: { userId: string; price?: number; title?: string }) =>
+    api.post(`/properties/${propertyId}/buyout`, data).then((r) => r.data),
+  rentDues: (propertyId: string) => api.get(`/properties/${propertyId}/rent-dues`).then((r) => r.data),
+  remindRent: (propertyId: string, tenantId: string) =>
+    api.post(`/properties/${propertyId}/rent-dues/remind`, { tenantId }).then((r) => r.data as { link: string | null; message: string }),
+  recurring: {
+    list: (propertyId: string) => api.get(`/properties/${propertyId}/recurring`).then((r) => r.data.rules),
+    create: (propertyId: string, data: Record<string, unknown>) =>
+      api.post(`/properties/${propertyId}/recurring`, data).then((r) => r.data.rule),
+    update: (propertyId: string, id: string, data: Record<string, unknown>) =>
+      api.patch(`/properties/${propertyId}/recurring/${id}`, data).then((r) => r.data.rule),
+    remove: (propertyId: string, id: string) => api.delete(`/properties/${propertyId}/recurring/${id}`),
+    run: (propertyId: string, data?: { year?: number; month?: number }) =>
+      api.post(`/properties/${propertyId}/recurring/run`, data ?? {}).then((r) => r.data as { created: number }),
+  },
+  decisionTemplates: (propertyId: string) =>
+    api.get(`/properties/${propertyId}/decision-templates`).then((r) => r.data.templates),
+  exportProperty: (propertyId: string) => api.get(`/properties/${propertyId}/export`).then((r) => r.data),
+  publicStatement: (propertyId: string) =>
+    api.post(`/properties/${propertyId}/public-statement`).then((r) => r.data as { token: string; path: string }),
+  verifyAudit: (propertyId: string) =>
+    api.get(`/properties/${propertyId}/audit-log/verify`).then((r) => r.data as { ok: boolean; count: number; brokenAt?: number }),
+};
+
+export const quotesApi = {
+  list: (propertyId: string, requestId: string) =>
+    api.get(`/properties/${propertyId}/maintenance/${requestId}/quotes`).then((r) => r.data.quotes),
+  create: (propertyId: string, requestId: string, data: { vendorId?: string; vendorName: string; amount: number; note?: string }) =>
+    api.post(`/properties/${propertyId}/maintenance/${requestId}/quotes`, data).then((r) => r.data.quote),
+  accept: (propertyId: string, requestId: string, quoteId: string) =>
+    api.post(`/properties/${propertyId}/maintenance/${requestId}/quotes/${quoteId}/accept`).then((r) => r.data.quote),
+  remove: (propertyId: string, requestId: string, quoteId: string) =>
+    api.delete(`/properties/${propertyId}/maintenance/${requestId}/quotes/${quoteId}`),
+};
+
+export const statementApi = {
+  get: (token: string) => api.get(`/public/statement/${token}`).then((r) => r.data),
 };
 
 // ---------------------------------------------------------------------------

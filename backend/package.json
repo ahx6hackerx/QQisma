@@ -12,6 +12,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "test:guards": "node scripts/guards.test.mjs",
+    "test:math": "node --import tsx --test scripts/math.test.ts",
     "seed": "tsx prisma/seed.ts"
   },
   "prisma": {

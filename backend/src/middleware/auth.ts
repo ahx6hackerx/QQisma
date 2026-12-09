@@ -27,6 +27,9 @@ declare global {
 interface JwtPayload {
   sub: string;
   tv?: number;
+  // A short-lived "2fa" token proves the password step only; it must never
+  // be accepted as a full session by requireAuth.
+  purpose?: string;
 }
 
 export function isAdminEmail(email: string) {
@@ -53,6 +56,7 @@ export async function requireAuth(req: Request, _res: Response, next: NextFuncti
     } catch {
       throw AppError.unauthorized();
     }
+    if (payload.purpose === "2fa") throw AppError.unauthorized();
 
     const user = await prisma.user.findUnique({
       where: { id: payload.sub },

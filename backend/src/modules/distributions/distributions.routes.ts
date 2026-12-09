@@ -8,6 +8,7 @@ import { requireAuth } from "../../middleware/auth";
 import { requirePropertyMember, requirePropertyRole } from "../../middleware/propertyAccess";
 import { validateBody } from "../../middleware/validate";
 import { getCurrentOwnership } from "../../utils/ownership";
+import { splitDistribution } from "../../utils/financeMath";
 import { logActivity } from "../../utils/audit";
 import { notifyUser } from "../../utils/notify";
 
@@ -58,16 +59,17 @@ distributionsRouter.post(
     const ownership = await getCurrentOwnership(propertyId);
     if (ownership.length === 0) throw AppError.badRequest("لا يوجد هيكل ملكية معرّف لهذا العقار.");
 
+    const lines = splitDistribution(closing.netVerifiedIncome, ownership);
     const distribution = await prisma.distribution.create({
       data: {
         propertyId,
         monthlyClosingId,
         netIncome: closing.netVerifiedIncome,
         items: {
-          create: ownership.map((o) => ({
-            userId: o.userId,
-            sharePercent: o.sharePercent,
-            amount: Math.round(((closing.netVerifiedIncome * o.sharePercent) / 100) * 100) / 100,
+          create: lines.map((line) => ({
+            userId: line.userId,
+            sharePercent: line.sharePercent,
+            amount: line.amount,
           })),
         },
       },

@@ -41,6 +41,7 @@ propertiesRouter.get(
         name: m.property.name,
         address: m.property.address,
         estimatedValue: m.property.estimatedValue,
+        currency: m.property.currency,
         myRole: m.role,
         partnersCount: m.property._count.members,
         openDisputes: m.property._count.disputes,
@@ -95,6 +96,7 @@ const createPropertySchema = z.object({
   name: z.string().min(2, "اسم العقار مطلوب."),
   address: z.string().optional(),
   estimatedValue: z.number().positive().optional(),
+  currency: z.string().trim().min(3).max(3).optional(),
   ownershipShares: z
     .array(
       z.object({
@@ -114,7 +116,7 @@ propertiesRouter.post(
   "/",
   validateBody(createPropertySchema),
   asyncHandler(async (req, res) => {
-    const { organizationId, name, address, estimatedValue, ownershipShares } = req.body;
+    const { organizationId, name, address, estimatedValue, currency, ownershipShares } = req.body;
 
     const orgMembership = await prisma.organizationMember.findUnique({
       where: { organizationId_userId: { organizationId, userId: req.user!.id } },
@@ -149,6 +151,7 @@ propertiesRouter.post(
         name,
         address,
         estimatedValue,
+        currency: currency ? String(currency).toUpperCase() : undefined,
         members: {
           create: resolvedShares.map((o) => ({ userId: o.userId, role: Role.OWNER })),
         },
@@ -263,6 +266,7 @@ const updatePropertySchema = z.object({
   name: z.string().min(2).optional(),
   address: z.string().optional(),
   estimatedValue: z.number().positive().optional(),
+  currency: z.string().trim().min(3).max(3).optional(),
   approvalRuleType: z.nativeEnum(ApprovalRuleType).optional(),
   noApprovalBelowAmount: z.number().nonnegative().optional(),
   managerApprovalBelowAmount: z.number().nonnegative().optional(),
@@ -274,9 +278,11 @@ propertiesRouter.patch(
   requirePropertyRole(Role.OWNER),
   validateBody(updatePropertySchema),
   asyncHandler(async (req, res) => {
+    const data = { ...req.body };
+    if (typeof data.currency === "string") data.currency = data.currency.toUpperCase();
     const property = await prisma.property.update({
       where: { id: req.params.propertyId },
-      data: req.body,
+      data,
     });
     res.json({ property });
   })

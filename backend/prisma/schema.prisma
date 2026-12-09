@@ -173,6 +173,10 @@ model User {
   lockedUntil     DateTime?
   lastLoginAt     DateTime?
   lastLoginIp     String?
+  // Optional TOTP second factor (RFC 6238). The secret is only stored once
+  // setup starts; twoFactorEnabled flips after the first valid code.
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
   featureRestrictions UserFeatureRestriction[]
 
   orgMemberships      OrganizationMember[]
@@ -234,6 +238,12 @@ model Property {
   address                 String?
   estimatedValue          Float?
   approvalRuleType        ApprovalRuleType @default(MAJORITY_VOTE)
+  // Reporting currency for this property's ledger (ISO code). JOD remains
+  // the historical default; the field exists so a Gulf property can keep its
+  // own currency instead of silently reusing the Jordanian one.
+  currency                String           @default("JOD")
+  // Token for the public, read-only statement link shared with banks/courts.
+  publicStatementToken    String?          @unique
   // decisions below this JD amount need no vote (manager can act alone)
   noApprovalBelowAmount   Float            @default(500)
   // decisions below this JD amount only need manager+one-owner approval
@@ -262,6 +272,7 @@ model Property {
   tenants              Tenant[]
   vendors              Vendor[]
   maintenanceRequests  MaintenanceRequest[]
+  recurringRules       RecurringRule[]
 
   @@map("properties")
 }
@@ -573,10 +584,14 @@ model AuditLog {
   actorId     String
   entityType  String
   entityId    String
-  action      String
+    action     String
   beforeValue String?
   afterValue  String?
   reason      String?
+  // Hash chain: each row commits to the previous row's hash, so removing or
+  // editing an old entry breaks verification for every later entry.
+  prevHash    String?
+  hash        String?
   createdAt   DateTime @default(now())
 
   property Property @relation(fields: [propertyId], references: [id])
@@ -665,6 +680,10 @@ model Tenant {
   fullName    String
   phone       String?
   accessToken String   @unique @default(cuid()) // the unguessable link token
+  rentAmount  Float?   // monthly rent agreed for this unit
+  rentDueDay  Int?     // day of month rent is due (1..28)
+  leaseStart  DateTime?
+  leaseEnd    DateTime?
   createdAt   DateTime @default(now())
 
   property             Property              @relation(fields: [propertyId], references: [id])
@@ -688,6 +707,7 @@ model Vendor {
 
   property Property              @relation(fields: [propertyId], references: [id])
   requests MaintenanceRequest[]
+  quotes   VendorQuote[]
 
   @@map("vendors")
 }
@@ -708,8 +728,48 @@ model MaintenanceRequest {
   property Property @relation(fields: [propertyId], references: [id])
   tenant   Tenant?  @relation(fields: [tenantId], references: [id])
   vendor   Vendor?  @relation(fields: [vendorId], references: [id])
+  quotes   VendorQuote[]
 
   @@map("maintenance_requests")
+}
+
+// A vendor's quotation for one maintenance request. Several quotes can sit
+// side by side; accepting one copies its amount onto the request and marks
+// the others rejected, so the decision is visible rather than verbal.
+model VendorQuote {
+  id         String   @id @default(cuid())
+  requestId  String
+  vendorId   String?
+  vendorName String
+  amount     Float
+  note       String?
+  status     String   @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  createdAt  DateTime @default(now())
+
+  request MaintenanceRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  vendor  Vendor?            @relation(fields: [vendorId], references: [id])
+
+  @@map("vendor_quotes")
+}
+
+// A repeating ledger entry (rent in, fixed bills out). It is a template, not
+// a transaction: running it creates normal transactions that still go through
+// the usual evidence/verification lifecycle.
+model RecurringRule {
+  id          String          @id @default(cuid())
+  propertyId  String
+  type        TransactionType
+  category    String
+  amount      Float
+  description String?
+  dayOfMonth  Int             @default(1)
+  active      Boolean         @default(true)
+  lastRunAt   DateTime?
+  createdAt   DateTime        @default(now())
+
+  property Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  @@map("recurring_rules")
 }
 
 

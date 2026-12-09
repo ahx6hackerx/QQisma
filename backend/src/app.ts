@@ -33,6 +33,9 @@ import { listingsRouter } from "./modules/broker/listings.routes";
 import { leadsRouter } from "./modules/broker/leads.routes";
 import { brokerDashboardRouter } from "./modules/broker/dashboard.routes";
 import { adminRouter } from "./modules/admin/admin.routes";
+import { growthRouter } from "./modules/growth/growth.routes";
+import { quotesRouter } from "./modules/maintenance/quotes.routes";
+import { statementRouter } from "./modules/public/statement.routes";
 
 export const app = express();
 
@@ -81,6 +84,8 @@ app.use("/api/organizations", organizationsRouter);
 // Public (unauthenticated) — third-party confirmation links
 app.use("/api/public", publicRouter);
 app.use("/api/public/tenant", tenantPortalRouter);
+// Public read-only statement link (token in the URL is the credential)
+app.use("/api/public", statementRouter);
 
 // Property-scoped modules — all mounted under /api/properties, each router
 // declares its own sub-paths (e.g. /:propertyId/ownership).
@@ -101,6 +106,8 @@ app.use("/api/properties", ocrRouter);
 app.use("/api/properties", tenantsRouter);
 app.use("/api/properties", vendorsRouter);
 app.use("/api/properties", maintenanceRouter);
+app.use("/api/properties", quotesRouter);
+app.use("/api/properties", growthRouter);
 
 // Cross-property
 app.use("/api/notifications", notificationsRouter);

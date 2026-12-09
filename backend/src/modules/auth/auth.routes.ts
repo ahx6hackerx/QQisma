@@ -14,6 +14,7 @@ import { featureLabel } from "../../lib/features";
 import { authLimiter } from "../../middleware/rateLimit";
 import { upload, publicUploadUrl } from "../../utils/upload";
 import { issuePasswordReset, hashToken } from "../../utils/passwordReset";
+import { generateSecret, verifyCode, otpauthUrl } from "../../utils/totp";
 
 export const authRouter = Router();
 
@@ -36,7 +37,7 @@ const LOCK_MINUTES = 15;
 
 type UserRow = {
   id: string; fullName: string; email: string; phone: string | null; avatarUrl: string | null;
-  accountType: AccountType;
+  accountType: AccountType; twoFactorEnabled: boolean;
 };
 
 // Public shape of a user, including admin flag and the features the admin
@@ -50,6 +51,7 @@ async function userPayload(user: UserRow) {
     phone: user.phone,
     avatarUrl: user.avatarUrl,
     accountType: user.accountType,
+    twoFactorEnabled: user.twoFactorEnabled,
     isAdmin: isAdminEmail(user.email),
     restrictedFeatures: restrictions.map((r) => ({ feature: r.feature, label: featureLabel(r.feature), reason: r.reason })),
   };
@@ -118,11 +120,109 @@ authRouter.post("/login", authLimiter, validateBody(loginSchema), asyncHandler(a
   if (settings.maintenanceMode && !isAdminEmail(user.email)) {
     throw new AppError(503, settings.maintenanceMessage, "MAINTENANCE");
   }
+  // Password is correct, but a second factor is on: hand back a short-lived
+  // challenge token instead of a session. /2fa/verify exchanges it.
+  if (user.twoFactorEnabled) {
+    const tempToken = jwt.sign({ sub: user.id, purpose: "2fa" }, env.jwtSecret, { expiresIn: "5m" });
+    return res.json({ twoFactorRequired: true, tempToken });
+  }
   await prisma.user.update({
     where: { id: user.id },
     data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(), lastLoginIp: req.ip },
   });
   res.json({ token: signToken(user.id, user.tokenVersion), user: await userPayload(user) });
+}));
+
+const twoFactorVerifySchema = z.object({
+  tempToken: z.string().min(10, "رمز التحقق المؤقت مطلوب."),
+  code: z.string().min(6, "رمز التحقق يجب أن يكون 6 أرقام.").max(6),
+});
+
+// POST /api/auth/2fa/verify — second step of login.
+authRouter.post("/2fa/verify", authLimiter, validateBody(twoFactorVerifySchema), asyncHandler(async (req, res) => {
+  let payload: { sub: string; purpose?: string };
+  try {
+    payload = jwt.verify(req.body.tempToken, env.jwtSecret) as { sub: string; purpose?: string };
+  } catch {
+    throw AppError.badRequest("انتهت صلاحية التحقق. أعد تسجيل الدخول.", "2FA_EXPIRED");
+  }
+  if (payload.purpose !== "2fa") throw AppError.badRequest("رمز التحقق غير صالح.", "INVALID_2FA_TOKEN");
+
+  const user = await prisma.user.findUnique({ where: { id: payload.sub } });
+  if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) {
+    throw AppError.badRequest("التحقق بخطوتين غير مفعّل لهذا الحساب.", "2FA_NOT_ENABLED");
+  }
+  if (!verifyCode(user.twoFactorSecret, req.body.code)) {
+    throw AppError.badRequest("رمز التحقق غير صحيح.", "INVALID_2FA_CODE");
+  }
+
+  await prisma.user.update({
+    where: { id: user.id },
+    data: { failedLogins: 0, lockedUntil: null, lastLoginAt: new Date(), lastLoginIp: req.ip },
+  });
+  res.json({ token: signToken(user.id, user.tokenVersion), user: await userPayload(user) });
+}));
+
+// GET /api/auth/2fa/status
+authRouter.get("/2fa/status", requireAuth, asyncHandler(async (req, res) => {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id }, select: { twoFactorEnabled: true } });
+  res.json({ enabled: user.twoFactorEnabled });
+}));
+
+// POST /api/auth/2fa/setup — issues a secret and an otpauth:// URL to scan.
+// The factor is not active until the first valid code is confirmed.
+authRouter.post("/2fa/setup", requireAuth, asyncHandler(async (req, res) => {
+  const secret = generateSecret();
+  await prisma.user.update({ where: { id: req.user!.id }, data: { twoFactorSecret: secret } });
+  res.json({ secret, otpauthUrl: otpauthUrl(req.user!.email, secret) });
+}));
+
+const twoFactorCodeSchema = z.object({ code: z.string().min(6, "رمز التحقق مطلوب.").max(6) });
+
+// POST /api/auth/2fa/enable
+authRouter.post("/2fa/enable", authLimiter, requireAuth, validateBody(twoFactorCodeSchema), asyncHandler(async (req, res) => {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  if (!user.twoFactorSecret) throw AppError.badRequest("ابدأ إعداد التحقق بخطوتين أولاً.", "2FA_NOT_SETUP");
+  if (!verifyCode(user.twoFactorSecret, req.body.code)) {
+    throw AppError.badRequest("رمز التحقق غير صحيح.", "INVALID_2FA_CODE");
+  }
+  await prisma.user.update({ where: { id: user.id }, data: { twoFactorEnabled: true } });
+  res.json({ enabled: true });
+}));
+
+const disable2faSchema = z.object({ password: z.string().min(1, "كلمة المرور مطلوبة.") });
+
+// POST /api/auth/2fa/disable — requires the password again.
+authRouter.post("/2fa/disable", authLimiter, requireAuth, validateBody(disable2faSchema), asyncHandler(async (req, res) => {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  const valid = await bcrypt.compare(req.body.password, user.passwordHash);
+  if (!valid) throw AppError.badRequest("كلمة المرور غير صحيحة.", "INVALID_CREDENTIALS");
+  await prisma.user.update({ where: { id: user.id }, data: { twoFactorEnabled: false, twoFactorSecret: null } });
+  res.json({ enabled: false });
+}));
+
+const deleteAccountSchema = z.object({ password: z.string().min(1, "كلمة المرور مطلوبة.") });
+
+// DELETE /api/auth/me — the person's own deletion path. The account is
+// deactivated (status REMOVED) and every session is invalidated; shared
+// property history stays with the property, as it must for the other owners.
+// A platform admin can restore the account if asked.
+authRouter.delete("/me", requireAuth, validateBody(deleteAccountSchema), asyncHandler(async (req, res) => {
+  const user = await prisma.user.findUniqueOrThrow({ where: { id: req.user!.id } });
+  const valid = await bcrypt.compare(req.body.password, user.passwordHash);
+  if (!valid) throw AppError.badRequest("كلمة المرور غير صحيحة.", "INVALID_CREDENTIALS");
+  await prisma.user.update({
+    where: { id: user.id },
+    data: {
+      status: UserStatus.REMOVED,
+      statusReason: "حذف الحساب بطلب المستخدم",
+      statusChangedAt: new Date(),
+      tokenVersion: { increment: 1 },
+      passwordResetTokenHash: null,
+      passwordResetExpires: null,
+    },
+  });
+  res.json({ ok: true });
 }));
 
 const forgotSchema = z.object({ email: z.string().email() });

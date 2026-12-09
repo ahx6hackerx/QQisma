@@ -32,6 +32,10 @@ const createTenantSchema = z.object({
   unitLabel: z.string().min(1, "رقم/اسم الوحدة مطلوب."),
   fullName: z.string().min(2, "اسم المستأجر مطلوب."),
   phone: z.string().optional(),
+  rentAmount: z.number().positive().optional(),
+  rentDueDay: z.number().int().min(1).max(28).optional(),
+  leaseStart: z.coerce.date().optional(),
+  leaseEnd: z.coerce.date().optional(),
 });
 
 // POST /api/properties/:propertyId/tenants

@@ -31,6 +31,7 @@ export interface User {
   phone?: string | null;
   avatarUrl?: string | null;
   accountType: AccountType;
+  twoFactorEnabled?: boolean;
   isAdmin?: boolean;
   // Features the platform admin switched off for this account (with the reason).
   restrictedFeatures?: { feature: string; label: string; reason: string }[];
@@ -48,6 +49,7 @@ export interface Property {
   name: string;
   address?: string | null;
   estimatedValue?: number | null;
+  currency?: string;
   approvalRuleType: ApprovalRuleType;
   noApprovalBelowAmount: number;
   managerApprovalBelowAmount: number;

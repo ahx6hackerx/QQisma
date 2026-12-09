@@ -10,6 +10,7 @@ import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/auth/ResetPasswordPage";
 import PublicConfirmPage from "./pages/PublicConfirmPage";
 import TenantPortalPage from "./pages/TenantPortalPage";
+import PublicStatementPage from "./pages/PublicStatementPage";
 
 import AppLayout from "./components/layout/AppLayout";
 import DashboardPage from "./pages/DashboardPage";
@@ -30,6 +31,7 @@ import DocumentsPage from "./pages/property/DocumentsPage";
 import ReportsPage from "./pages/property/ReportsPage";
 import ActivityPage from "./pages/property/ActivityPage";
 import TenantsMaintenancePage from "./pages/property/TenantsMaintenancePage";
+import ToolsPage from "./pages/property/ToolsPage";
 
 import BrokerLayout from "./components/layout/BrokerLayout";
 import BrokerDashboardPage from "./pages/broker/BrokerDashboardPage";
@@ -81,6 +83,7 @@ export default function App() {
       <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route path="/confirm/:id" element={<PublicConfirmPage />} />
       <Route path="/tenant/:token" element={<TenantPortalPage />} />
+      <Route path="/statement/:token" element={<PublicStatementPage />} />
 
       <Route
         path="/app"
@@ -107,6 +110,7 @@ export default function App() {
           <Route path="documents" element={<DocumentsPage />} />
           <Route path="tenants" element={<TenantsMaintenancePage />} />
           <Route path="reports" element={<ReportsPage />} />
+          <Route path="tools" element={<ToolsPage />} />
           <Route path="activity" element={<ActivityPage />} />
         </Route>
       </Route>

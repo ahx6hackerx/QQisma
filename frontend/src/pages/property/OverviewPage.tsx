@@ -1,9 +1,11 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useOutletContext, useParams, Link } from "react-router-dom";
 import { AlertTriangle, Vote, FileWarning, TrendingUp, TrendingDown, Sparkles, Search, Send } from "lucide-react";
-import { financeApi, reportsApi } from "../../api/client";
+import { financeApi, propertiesApi, reportsApi } from "../../api/client";
 import { Stat } from "../../components/ui/Stat";
 import { formatMoney, monthLabel } from "../../lib/format";
+import { CURRENCIES } from "../../i18n/currency";
+import { ErrorText } from "../../components/ui/ErrorText";
 import { useLanguage } from "../../context/LanguageContext";
 import { answerQuestion } from "../../lib/assistant";
 import type { PropertyContext } from "../../components/layout/PropertyLayout";
@@ -11,7 +13,7 @@ import DeletePropertyCard from "../../components/DeletePropertyCard";
 import type { ActivityItem, Anomaly } from "../../types";
 
 export default function OverviewPage() {
-  const { ownership, stats, property, myRole } = useOutletContext<PropertyContext>();
+  const { ownership, stats, property, myRole, refresh } = useOutletContext<PropertyContext>();
   const { propertyId } = useParams<{ propertyId: string }>();
   const { t, language } = useLanguage();
   const [moneyFlow, setMoneyFlow] = useState<{ income: number; expense: number; net: number } | null>(null);
@@ -148,7 +150,75 @@ export default function OverviewPage() {
         </div>
       </div>
 
+      {myRole === "OWNER" && propertyId && (
+        <PropertyCurrencyCard propertyId={propertyId} current={property.currency ?? "JOD"} onSaved={refresh} />
+      )}
+
       {myRole === "OWNER" && propertyId && <DeletePropertyCard propertyId={propertyId} propertyName={property.name} />}
+    </div>
+  );
+}
+
+function PropertyCurrencyCard({
+  propertyId,
+  current,
+  onSaved,
+}: {
+  propertyId: string;
+  current: string;
+  onSaved: () => void;
+}) {
+  const { language } = useLanguage();
+  const ar = language === "ar";
+  const [currency, setCurrency] = useState(current);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  async function save(e: FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSaved(false);
+    setBusy(true);
+    try {
+      await propertiesApi.update(propertyId, { currency });
+      onSaved();
+      setSaved(true);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="card p-5">
+      <h2 className="font-display text-base font-semibold text-ink-800">
+        {ar ? "عملة عرض العقار" : "Property reporting currency"}
+      </h2>
+      <p className="mt-1 mb-3 text-sm text-ink-500">
+        {ar
+          ? "كل المبالغ محفوظة بالدينار الأردني. اختيار عملة أخرى يحوّل المعروض في صفحات هذا العقار بسعر تقديري ثابت."
+          : "All amounts are stored in JOD. Choosing another currency converts the totals shown on this property's pages at a fixed estimated rate."}
+      </p>
+      <ErrorText message={error} />
+      {saved && (
+        <p className="mb-2 rounded-md bg-sage-50 px-3 py-2 text-sm text-sage-600">
+          {ar ? "تم تحديث عملة العرض." : "Reporting currency updated."}
+        </p>
+      )}
+      <form onSubmit={save} className="flex flex-wrap items-end gap-2">
+        <select className="input w-auto" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+          {Object.values(CURRENCIES).map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.code} — {ar ? c.nameAr : c.nameEn}
+            </option>
+          ))}
+        </select>
+        <button className="btn-outline text-sm" disabled={busy}>
+          {ar ? "حفظ العملة" : "Save currency"}
+        </button>
+      </form>
     </div>
   );
 }

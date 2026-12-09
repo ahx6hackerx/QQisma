@@ -2,10 +2,15 @@ import { LayoutDashboard, Building2, Bell, ShieldCheck } from "lucide-react";
 import Shell from "./Shell";
 import { useLanguage } from "../../context/LanguageContext";
 import { useAuth } from "../../context/AuthContext";
+import { setPropertyCurrency } from "../../i18n/currency";
 
 export default function AppLayout() {
   const { t } = useLanguage();
   const { user } = useAuth();
+  // Clear any property currency before the shell renders, so dashboard and
+  // property-list totals never inherit the last property's currency. A nested
+  // PropertyLayout sets it again for its own pages.
+  setPropertyCurrency(null);
   return (
     <Shell
       brandTagline={t("QISMA — سجل العقار المشترك")}

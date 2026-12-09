@@ -9,6 +9,7 @@ import { requirePropertyMember, requirePropertyRole } from "../../middleware/pro
 import { validateBody } from "../../middleware/validate";
 import { logActivity, writeAuditLog } from "../../utils/audit";
 import { notifyPropertyMembers } from "../../utils/notify";
+import { summarizePeriod as computeSummary } from "../../utils/financeMath";
 
 export const closingRouter = Router();
 closingRouter.use(requireAuth);
@@ -18,13 +19,7 @@ async function summarizePeriod(propertyId: string, year: number, month: number) 
     where: { propertyId, date: { gte: new Date(year, month - 1, 1), lt: new Date(year, month, 1) } },
   });
 
-  const sum = (predicate: (t: (typeof transactions)[number]) => boolean) =>
-    transactions.filter(predicate).reduce((s, t) => s + t.amount, 0);
-
-  const reportedIncome = sum((t) => t.type === "INCOME");
-  const verifiedIncome = sum((t) => t.type === "INCOME" && t.status === "VERIFIED");
-  const reportedExpenses = sum((t) => t.type === "EXPENSE");
-  const verifiedExpenses = sum((t) => t.type === "EXPENSE" && t.status === "VERIFIED");
+  const computed = computeSummary(transactions);
 
   const openDisputes = await prisma.dispute.count({
     where: {
@@ -35,13 +30,7 @@ async function summarizePeriod(propertyId: string, year: number, month: number) 
   });
 
   return {
-    reportedIncome,
-    verifiedIncome,
-    unverifiedIncome: Math.round((reportedIncome - verifiedIncome) * 100) / 100,
-    reportedExpenses,
-    verifiedExpenses,
-    unverifiedExpenses: Math.round((reportedExpenses - verifiedExpenses) * 100) / 100,
-    netVerifiedIncome: Math.round((verifiedIncome - verifiedExpenses) * 100) / 100,
+    ...computed,
     openDisputes,
     transactionIds: transactions.map((t) => t.id),
   };

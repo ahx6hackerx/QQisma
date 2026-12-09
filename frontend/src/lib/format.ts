@@ -1,5 +1,5 @@
 import { currentLang, t } from "../i18n";
-import { CURRENCIES, convertFromJod, currentCurrency } from "../i18n/currency";
+import { CURRENCIES, convertFromJod, currentCurrency, activePropertyCurrency } from "../i18n/currency";
 
 // Locale-aware formatting helpers. Every number and date uses Western digits
 // in one consistent shape — "5 كانون الأول 2026" and "05/12/2026" — so a date
@@ -25,8 +25,13 @@ function toDate(value: string | Date) {
 // has picked (see context/CurrencyContext.tsx).
 export function formatMoney(amount: number | null | undefined) {
   if (amount === null || amount === undefined) return "—";
-  const converted = convertFromJod(amount);
-  const info = CURRENCIES[currentCurrency];
+  // Inside a property, its reporting currency wins over the global display
+  // choice. The ledger stores JOD, so the number is converted, not relabeled.
+  const code = activePropertyCurrency ?? currentCurrency;
+  const converted = activePropertyCurrency
+    ? amount * CURRENCIES[activePropertyCurrency].rateFromJod
+    : convertFromJod(amount);
+  const info = CURRENCIES[code];
   const formatted = new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 0,
     maximumFractionDigits: info.decimals,

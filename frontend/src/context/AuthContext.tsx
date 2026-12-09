@@ -2,13 +2,20 @@ import { createContext, useCallback, useContext, useEffect, useState, ReactNode 
 import { ApiError, authApi } from "../api/client";
 import type { AccountType, User } from "../types";
 
+interface LoginResult {
+  twoFactorRequired: boolean;
+  user?: User;
+  tempToken?: string;
+}
+
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
   /** Set when the session could not be checked (server down, rate limited). */
   authError: string | null;
   retry: () => void;
-  login: (email: string, password: string) => Promise<User>;
+  login: (email: string, password: string) => Promise<LoginResult>;
+  verifyTwoFactor: (tempToken: string, code: string) => Promise<User>;
   register: (fullName: string, email: string, password: string, accountType: AccountType, phone?: string) => Promise<void>;
   logout: () => void;
   setUser: (user: User) => void;
@@ -51,8 +58,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(loadUser, [loadUser]);
 
-  async function login(email: string, password: string) {
+  async function login(email: string, password: string): Promise<LoginResult> {
     const data = await authApi.login({ email, password });
+    // A second factor is on: no session yet, only a short-lived challenge.
+    if (data.twoFactorRequired) {
+      return { twoFactorRequired: true, tempToken: data.tempToken };
+    }
+    localStorage.setItem("qisma_token", data.token);
+    setUser(data.user);
+    return { twoFactorRequired: false, user: data.user as User };
+  }
+
+  async function verifyTwoFactor(tempToken: string, code: string): Promise<User> {
+    const data = await authApi.verifyTwoFactor(tempToken, code);
     localStorage.setItem("qisma_token", data.token);
     setUser(data.user);
     return data.user as User;
@@ -71,7 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, loading, authError, retry: loadUser, login, register, logout, setUser }}
+      value={{ user, loading, authError, retry: loadUser, login, verifyTwoFactor, register, logout, setUser }}
     >
       {children}
     </AuthContext.Provider>

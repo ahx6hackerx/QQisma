@@ -5,6 +5,7 @@ import { orgApi, propertiesApi } from "../../api/client";
 import { useAuth } from "../../context/AuthContext";
 import { useLanguage } from "../../context/LanguageContext";
 import { ErrorText } from "../../components/ui/ErrorText";
+import { CURRENCIES } from "../../i18n/currency";
 import { Spinner } from "../../components/ui/Spinner";
 import type { Organization } from "../../types";
 
@@ -27,6 +28,7 @@ export default function CreatePropertyPage() {
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [estimatedValue, setEstimatedValue] = useState("");
+  const [currency, setCurrency] = useState("JOD");
   const [shares, setShares] = useState<ShareRow[]>([{ email: user?.email ?? "", fullName: user?.fullName ?? "", sharePercent: "" }]);
 
   const [error, setError] = useState<string | null>(null);
@@ -82,6 +84,7 @@ export default function CreatePropertyPage() {
         name,
         address: address || undefined,
         estimatedValue: estimatedValue ? Number(estimatedValue) : undefined,
+        currency,
         ownershipShares: shares.map((s) => ({
           email: s.email,
           fullName: s.fullName || undefined,
@@ -164,6 +167,16 @@ export default function CreatePropertyPage() {
             <div>
               <label className="label">{t("القيمة التقديرية JD (اختياري)")}</label>
               <input className="input" type="number" value={estimatedValue} onChange={(e) => setEstimatedValue(e.target.value)} />
+            </div>
+            <div>
+              <label className="label">{t("عملة العرض")}</label>
+              <select className="input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+                {Object.values(CURRENCIES).map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} — {language === "ar" ? c.nameAr : c.nameEn}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
         </div>

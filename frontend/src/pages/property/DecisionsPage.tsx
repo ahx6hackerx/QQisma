@@ -1,7 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useOutletContext, useParams } from "react-router-dom";
 import { Plus, ThumbsUp, ThumbsDown, PlayCircle, Vote as VoteIcon, FileSignature } from "lucide-react";
-import { decisionsApi } from "../../api/client";
+import { decisionsApi, growthApi } from "../../api/client";
 import { Modal } from "../../components/ui/Modal";
 import { ErrorText } from "../../components/ui/ErrorText";
 import { StatusBadge } from "../../components/ui/StatusBadge";
@@ -23,12 +23,14 @@ export default function DecisionsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [signingDecision, setSigningDecision] = useState<Decision | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<{ key: string; title: string; description: string; suggestedAmount: number | null }[]>([]);
 
   const canManage = ["OWNER", "MANAGER"].includes(myRole);
 
   function load() {
     if (!propertyId) return;
     decisionsApi.list(propertyId).then(setDecisions);
+    growthApi.decisionTemplates(propertyId).then(setTemplates).catch(() => {});
   }
   useEffect(load, [propertyId]);
 
@@ -163,6 +165,7 @@ export default function DecisionsPage() {
           open={createOpen}
           onClose={() => setCreateOpen(false)}
           propertyId={propertyId}
+          templates={templates}
           onDone={() => {
             setCreateOpen(false);
             load();
@@ -249,14 +252,16 @@ function CreateDecisionModal({
   open,
   onClose,
   propertyId,
+  templates,
   onDone,
 }: {
   open: boolean;
   onClose: () => void;
   propertyId: string;
+  templates: { key: string; title: string; description: string; suggestedAmount: number | null }[];
   onDone: () => void;
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
@@ -284,6 +289,27 @@ function CreateDecisionModal({
     <Modal open={open} onClose={onClose} title={t("قرار جديد")}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <ErrorText message={error} />
+        {templates.length > 0 && (
+          <div>
+            <label className="label">{language === "ar" ? "قوالب جاهزة" : "Templates"}</label>
+            <div className="flex flex-wrap gap-2">
+              {templates.map((tpl) => (
+                <button
+                  key={tpl.key}
+                  type="button"
+                  className="btn-outline text-xs"
+                  onClick={() => {
+                    setTitle(tpl.title);
+                    setDescription(tpl.description);
+                    setAmount(tpl.suggestedAmount ? String(tpl.suggestedAmount) : "");
+                  }}
+                >
+                  {tpl.title}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         <div>
           <label className="label">{t("عنوان القرار")}</label>
           <input className="input" required placeholder={t("مثال: استبدال المصعد")} value={title} onChange={(e) => setTitle(e.target.value)} />
